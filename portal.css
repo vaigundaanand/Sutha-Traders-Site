@@ -64,8 +64,7 @@ h2 { font-size: 1.18rem; line-height: 1.2; letter-spacing: -.02em; }
 .order-grid { grid-template-columns: minmax(0, 1fr) minmax(230px, .43fr); }
 .management-grid { grid-template-columns: minmax(0, 1fr) minmax(240px, .48fr); }
 .backup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fields, .filters { display: grid; gap: 12px; align-items: center; }
-.fields { grid-template-columns: minmax(0, 1.2fr) minmax(140px, .8fr); }
+.filters { display: grid; gap: 12px; align-items: center; }
 .filters { grid-template-columns: minmax(195px, 1.5fr) minmax(145px, 1fr) minmax(135px, .8fr) minmax(135px, .8fr) auto; }
 .card, .table-wrap { background: var(--paper); border: 1px solid var(--rule); }
 .card { border-radius: 9px; padding: clamp(16px, 2.4vw, 25px); min-width: 0; }
@@ -171,8 +170,8 @@ tbody tr:hover, tbody tr:focus-within { background: var(--hover); }
 .table-wrap .actions { flex-wrap: nowrap; }
 .order-lines table { min-width: 465px; }
 .order-lines tr > :first-child { min-width: 180px; }
-.litres { width: 106px; }
-.litres input { text-align: end; }
+.litres { width: 190px; }
+.litres input { text-align: end; max-width: 110px; }
 .empty-cell { color: var(--muted); }
 .badge { border-radius: 100px; padding: 3px 9px; background: #e4edff; color: #263968; font-size: .8rem; white-space: nowrap; }
 .badge.inactive { background: #f0eceb; color: #594745; }
@@ -221,5 +220,95 @@ details form { margin-top: 15px; }
   nav a { padding-inline: 6px; font-size: .82rem; }
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "photo"; }
   .hero img { max-height: 128px; }
-  .fields, .filters { grid-template-columns: minmax(0, 1fr); }
+  .filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* New order: numbered steps */
+.order-steps { display: grid; gap: 16px; min-width: 0; }
+.step { display: grid; gap: 14px; }
+.step h2 { display: flex; align-items: center; gap: 10px; }
+.step h3 { font-size: 1rem; margin: 0; }
+.step-number {
+  display: inline-grid; place-items: center; flex: none;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--primary); color: white; font-size: .9rem; font-weight: 750;
+}
+.step-number.done { background: #2e7d4a; }
+.summary .step-number { background: var(--navy); }
+.button.big { min-height: 52px; font-size: 1.05rem; }
+.button.inline { min-height: 0; padding: 0 4px; font-size: .9rem; text-decoration: underline; }
+.button.whatsapp { background: #1f7a4d; color: white; }
+.button.whatsapp:hover { background: #17603c; }
+
+/* Type-to-find lists */
+.combo { position: relative; }
+.combo-list {
+  position: absolute; z-index: 5; inset-inline: 0; top: calc(100% + 4px);
+  max-height: 300px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 6px;
+  box-shadow: 0 4px 14px #1b24413b;
+}
+.combo-list li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  min-height: 44px; padding: 10px 14px; cursor: pointer;
+}
+.combo-list li small { color: var(--muted); font-size: .82rem; white-space: nowrap; }
+.combo-list li:hover, .combo-list li[aria-selected="true"] { background: #e1e9ff; }
+.combo-list li[data-kind="add"] { color: var(--primary); font-weight: 700; border-top: 1px solid var(--rule); }
+.combo-list li[aria-disabled="true"] { color: var(--muted); cursor: default; background: none; }
+
+/* Adding a painter during an order */
+.inline-form {
+  display: grid; gap: 14px; padding: 16px;
+  border-inline-start: 4px solid var(--accent); border-radius: 0 8px 8px 0; background: #fff8f4;
+}
+.inline-form .outlined-field .field-label { background: #fff8f4; }
+.chosen {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+  padding: 9px 12px; border: 1px solid #b7dcc2; border-radius: 7px; background: #e6f4ea; color: #1d5a32;
+}
+.chosen .button { min-height: 32px; margin-inline-start: auto; }
+.painter-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.painter-stats div { padding: 9px 11px; border-radius: 7px; background: var(--hover); }
+.painter-stats dt { color: var(--muted); font-size: .8rem; }
+.painter-stats dd { font-size: 1.15rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+/* Paint lines with quick litre buttons */
+.order-lines { margin: 0; }
+.line-rate { display: block; color: var(--muted); font-size: .8rem; font-weight: 500; }
+.quick { display: flex; justify-content: flex-end; gap: 4px; margin-top: 6px; }
+.quick button {
+  min-width: 38px; min-height: 32px; padding: 2px 6px; border: 1px solid #b9c6e4; border-radius: 99px;
+  background: var(--hover); color: var(--primary); font-size: .8rem; font-weight: 700; cursor: pointer;
+}
+.quick button:hover { background: #e1e9ff; }
+
+/* Welcome and saved messages */
+.welcome { margin-bottom: 16px; padding: 18px 20px; }
+.welcome h2 { margin-bottom: 8px; }
+.welcome ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; }
+.welcome .button { margin-inline-start: 8px; min-height: 36px; }
+.notice.saved { margin-block: 0 16px; padding: 16px 18px; background: #e6f4ea; border-color: #b7dcc2; }
+.saved-title { font-size: 1.1rem; font-weight: 750; color: #1d5a32; }
+.notice.saved .actions { margin-top: 10px; }
+
+/* Painters' points */
+.points-board { margin-top: 22px; display: grid; gap: 12px; }
+.board-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rank {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; margin-inline-end: 8px;
+  border-radius: 50%; background: var(--accent); color: var(--navy); font-size: .8rem; font-weight: 800;
+}
+.link-button {
+  border: 0; padding: 0; background: none; color: var(--primary); cursor: pointer;
+  font-weight: 650; text-decoration: underline; text-underline-offset: .2em;
+}
+td.strong { font-weight: 750; }
+
+@media (max-width: 810px) {
+  .add-form { order: -1; }
+}
+@media (max-width: 500px) {
+  .painter-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chosen .button { margin-inline-start: 0; }
 }

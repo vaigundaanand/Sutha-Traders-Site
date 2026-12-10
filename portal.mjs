@@ -1,43 +1,57 @@
 import {
   STORAGE_KEY, createRepository, parseBackup, saveProduct, setProductArchived, savePainter,
-  createOrder, voidOrder, painterBalance, whatsappDraft, toHundredths,
+  createOrder, voidOrder, whatsappDraft, toHundredths,
   today, formatDate, formatQuantity, formatPoints,
 } from './rewards.mjs';
+import {
+  splitNameAndPhone, matchPainters, matchPaints, addLitres, painterSummaries, formatLastPurchase, formatPhone,
+} from './order-helpers.mjs';
+import { createCombobox } from './combobox.mjs';
 
-const orderForm = document.querySelector('#order-form');
-const orderLines = document.querySelector('#order-lines');
-const orderSetup = document.querySelector('#order-setup');
-const orderSaved = document.querySelector('#order-saved');
-const painterSelect = orderForm.elements.painter;
-const productForm = document.querySelector('#product-form');
-const painterForm = document.querySelector('#painter-form');
-const productList = document.querySelector('#product-list');
-const painterList = document.querySelector('#painter-list');
-const productSearch = document.querySelector('#product-search');
-const painterSearch = document.querySelector('#painter-search');
-const filters = document.querySelector('#history-filter');
-const historyList = document.querySelector('#history-list');
-const dialog = document.querySelector('#order-dialog');
-const voidForm = document.querySelector('#void-form');
-const restoreForm = document.querySelector('#restore-form');
-const restoreReview = document.querySelector('#restore-review');
+const $ = (selector) => document.querySelector(selector);
+const orderForm = $('#order-form');
+const orderLines = $('#order-lines');
+const orderLinesWrap = $('#order-lines-wrap');
+const orderSetup = $('#order-setup');
+const orderSaved = $('#order-saved');
+const painterPicker = $('#painter-picker');
+const painterQuery = $('#order-painter-search');
+const newPainter = $('#new-painter');
+const painterChosen = $('#painter-chosen');
+const paintQuery = $('#paint-search');
+const dateField = $('#date-field');
+const boardList = $('#board-list');
+const productForm = $('#product-form');
+const painterForm = $('#painter-form');
+const productList = $('#product-list');
+const painterList = $('#painter-list');
+const productSearch = $('#product-search');
+const painterSearch = $('#painter-search');
+const filters = $('#history-filter');
+const historyList = $('#history-list');
+const dialog = $('#order-dialog');
+const voidForm = $('#void-form');
+const restoreForm = $('#restore-form');
+const restoreReview = $('#restore-review');
 const headingTime = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
 });
 const pages = [...document.querySelectorAll('.page')];
+const BOARD_SIZE = 10;
 
 let repository;
 let state;
 let orderId;
 let openOrderId;
 let pendingRestore;
+let chosenPainterId = '';
 let availableProducts = [];
-let balances = new Map();
+let summaries = new Map();
 let painterOptions = [];
 
 function selectPage() {
   const hash = window.location.hash.slice(1);
-  const active = !state && repository ? document.querySelector('#backup') : pages.find((page) => page.id === hash) || pages[0];
+  const active = !state && repository ? $('#backup') : pages.find((page) => page.id === hash) || pages[0];
   for (const page of pages) page.hidden = page !== active;
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + active.id) link.setAttribute('aria-current', 'page');
@@ -52,16 +66,16 @@ function element(tag, text, className) {
   return node;
 }
 
-function action(label, type, id) {
-  const button = element('button', label, 'button text');
+function action(label, type, id, className = 'button text') {
+  const button = element('button', label, className);
   button.type = 'button';
   button.dataset.action = type;
   if (id) button.dataset.id = id;
   return button;
 }
 
-function link(label, target) {
-  const anchor = element('a', label, 'button text');
+function link(label, target, className = 'button text') {
+  const anchor = element('a', label, className);
   anchor.href = target;
   return anchor;
 }
@@ -88,7 +102,7 @@ function status(container, message = '', isError = false) {
 }
 
 function fatal(error) {
-  const message = document.querySelector('#startup-error');
+  const message = $('#startup-error');
   message.textContent = error?.message || 'Browser storage is unavailable.';
   message.hidden = false;
   state = undefined;
@@ -123,25 +137,11 @@ function fillSelect(select, options, placeholder, selected = select.value) {
   select.value = options.some((option) => option.id === selected) ? selected : '';
 }
 
-function addOrderLine(productId) {
-  const row = document.querySelector('#line-template').content.firstElementChild.cloneNode(true);
-  const select = row.querySelector('[data-product]');
-  fillSelect(select, availableProducts, 'Choose a product', productId);
-  orderLines.append(row);
-  return row;
+function summaryFor(painterId) {
+  return summaries.get(painterId) || { total: 0, thisMonth: 0, orders: 0, lastPurchase: null };
 }
 
-function resetOrder({ afterSave = false } = {}) {
-  orderId = window.crypto.randomUUID();
-  limitDateToToday();
-  orderForm.elements.date.value = today();
-  if (!afterSave) painterSelect.value = '';
-  orderLines.replaceChildren();
-  addOrderLine(availableProducts.length === 1 ? availableProducts[0].id : '');
-  updateOrderSummary();
-}
-
-// Use the same parsing as saving, so the preview never shows points the save would reject.
+// Same parsing as saving, so the preview never shows points the save would reject.
 function litresForPreview(value) {
   try {
     return toHundredths(value, 'litres');
@@ -155,56 +155,219 @@ function limitDateToToday() {
   orderForm.elements.date.max = today();
 }
 
+// ① Who is buying?
+
+function showPainterSearch() {
+  painterPicker.hidden = false;
+  newPainter.hidden = true;
+  painterChosen.hidden = true;
+  $('#painter-step-number').textContent = '1';
+  $('#painter-step-number').classList.remove('done');
+}
+
+function renderChosenPainter() {
+  const painter = state.painters.find((entry) => entry.id === chosenPainterId);
+  if (!painter) {
+    chosenPainterId = '';
+    if (!painterChosen.hidden) showPainterSearch();
+    return;
+  }
+  const summary = summaryFor(painter.id);
+  $('#chosen-name').textContent = painter.name;
+  $('#chosen-phone').textContent = formatPhone(painter.phone);
+  $('#chosen-total').textContent = formatPoints(summary.total);
+  $('#chosen-month').textContent = formatPoints(summary.thisMonth);
+  $('#chosen-orders').textContent = String(summary.orders);
+  $('#chosen-last').textContent = formatLastPurchase(summary.lastPurchase, today());
+}
+
+function choosePainter(id) {
+  chosenPainterId = id;
+  painterQuery.value = '';
+  painterPicker.hidden = true;
+  newPainter.hidden = true;
+  painterChosen.hidden = false;
+  $('#painter-step-number').textContent = '✓';
+  $('#painter-step-number').classList.add('done');
+  renderChosenPainter();
+  updateOrderSummary();
+}
+
+function openNewPainter(query) {
+  const { name, phone } = splitNameAndPhone(query);
+  orderForm.elements.newPainterName.value = name;
+  orderForm.elements.newPainterPhone.value = phone;
+  orderForm.elements.newPainterWhatsapp.checked = true;
+  status($('#new-painter-status'));
+  newPainter.hidden = false;
+  (name ? orderForm.elements.newPainterPhone : orderForm.elements.newPainterName).focus();
+}
+
+function painterChoices(query) {
+  const options = matchPainters(state.painters, query).map((painter) => ({
+    id: painter.id,
+    label: painter.name,
+    detail: `${formatPhone(painter.phone)} · ${formatPoints(summaryFor(painter.id).total)} points`,
+  }));
+  const text = query.trim();
+  if (text) {
+    const { name, phone } = splitNameAndPhone(text);
+    options.push({ id: '', kind: 'add', label: `+ Add “${name || phone}” as a new painter` });
+  }
+  return options;
+}
+
+// ② What paint did they buy?
+
+function paintChoices(query) {
+  const options = matchPaints(availableProducts, query).map((product) => ({
+    id: product.id, label: product.name, detail: `${formatQuantity(product.rate)} points per litre`,
+  }));
+  if (!options.length) {
+    options.push({
+      id: '', disabled: true,
+      label: availableProducts.length ? 'No paint matches. Add new paints on the Paints page.' : 'No paints yet. Add them on the Paints page.',
+    });
+  }
+  return options;
+}
+
+function lineFor(productId) {
+  return [...orderLines.rows].find((row) => row.dataset.productId === productId);
+}
+
+function addPaint(productId) {
+  let row = lineFor(productId);
+  if (!row) {
+    row = $('#line-template').content.firstElementChild.cloneNode(true);
+    row.dataset.productId = productId;
+    orderLines.append(row);
+  }
+  updateOrderSummary();
+  row.querySelector('[data-litres]').focus();
+}
+
 function updateOrderSummary() {
   const productsById = new Map(availableProducts.map((product) => [product.id, product]));
   let total = 0;
-  for (const row of orderLines.rows) {
-    const product = productsById.get(row.querySelector('[data-product]').value);
+  for (const row of [...orderLines.rows]) {
+    const product = productsById.get(row.dataset.productId);
+    if (!product) {
+      // The paint was hidden or changed elsewhere; drop it from the open order and say so.
+      status(orderForm, 'A paint in this order is no longer available and was removed.', true);
+      row.remove();
+      continue;
+    }
     const litres = row.querySelector('[data-litres]');
-    const amount = litresForPreview(litres.value);
-    const points = product ? amount * product.rate : 0;
-    row.querySelector('[data-rate]').textContent = product ? formatQuantity(product.rate) : '—';
-    row.querySelector('[data-points]').textContent = product ? formatPoints(points) : '—';
-    row.querySelector('[data-remove]').disabled = orderLines.rows.length === 1;
+    const points = litresForPreview(litres.value) * product.rate;
+    row.querySelector('[data-name]').textContent = product.name;
+    row.querySelector('[data-rate]').textContent = `${formatQuantity(product.rate)} points per litre`;
+    row.querySelector('[data-points]').textContent = formatPoints(points);
+    litres.setAttribute('aria-label', `Litres of ${product.name}`);
+    row.querySelector('[data-remove]').setAttribute('aria-label', `Remove ${product.name}`);
     total += points;
   }
-  const balance = balances.get(painterSelect.value) || 0;
-  document.querySelector('#order-points').value = formatPoints(total);
-  document.querySelector('#previous-balance').textContent = formatPoints(balance);
-  document.querySelector('#updated-balance').textContent = formatPoints(balance + total);
+  orderLinesWrap.hidden = orderLines.rows.length === 0;
+  $('#order-points').value = formatPoints(total);
+  const painter = state?.painters.find((entry) => entry.id === chosenPainterId);
+  const balance = painter ? summaryFor(painter.id).total : 0;
+  $('#previous-balance-label').textContent = painter ? `${painter.name} has now` : 'Painter has now';
+  $('#previous-balance').textContent = painter ? formatPoints(balance) : '—';
+  $('#updated-balance').textContent = painter ? formatPoints(balance + total) : '—';
+  const date = orderForm.elements.date.value;
+  $('#date-text').textContent = date === today() ? 'Today' : (date ? formatDate(date) : 'Not set');
+}
+
+function resetOrder() {
+  orderId = window.crypto.randomUUID();
+  chosenPainterId = '';
+  painterQuery.value = '';
+  paintQuery.value = '';
+  showPainterSearch();
+  limitDateToToday();
+  orderForm.elements.date.value = today();
+  dateField.hidden = true;
+  $('#change-date').hidden = false;
+  orderLines.replaceChildren();
+  status(orderForm);
+  updateOrderSummary();
 }
 
 function renderOrderForm() {
-  const ready = state.painters.length > 0 && availableProducts.length > 0;
+  const ready = availableProducts.length > 0;
   orderForm.hidden = !ready;
   orderSetup.hidden = ready;
-  if (!ready) {
-    const actions = element('div', undefined, 'actions');
-    if (!availableProducts.length) actions.append(link('Add a product', '#products'));
-    if (!state.painters.length) actions.append(link('Add a painter', '#painters'));
-    orderSetup.replaceChildren(element('p', 'Add at least one active product and one painter to record an order.'), actions);
-  }
-  fillSelect(painterSelect, painterOptions, 'Choose a painter');
-  for (const row of orderLines.rows) {
-    const select = row.querySelector('[data-product]');
-    fillSelect(select, availableProducts, 'Choose a product');
-  }
   if (!orderId) resetOrder();
+  renderChosenPainter();
   updateOrderSummary();
 }
+
+function showSaved(order) {
+  const summary = summaryFor(order.painterId);
+  const draft = whatsappDraft(state, order);
+  const actions = element('div', undefined, 'actions');
+  if (draft) {
+    const whatsapp = link('Send WhatsApp message', draft.url, 'button whatsapp');
+    whatsapp.target = '_blank';
+    whatsapp.rel = 'noopener noreferrer';
+    actions.append(whatsapp);
+  }
+  actions.append(action('View order', 'view', order.id, 'button outline'), action('Start next order', 'next', undefined, 'button outline'));
+  orderSaved.replaceChildren(
+    element('p', `✓ Saved ${order.number} — ${order.painterName} earned ${formatPoints(order.points)} points`, 'saved-title'),
+    element('p', `${order.painterName} now has ${formatPoints(summary.total)} points.`),
+    actions,
+  );
+  orderSaved.hidden = false;
+}
+
+// Painters' points
+
+function showPainterHistory(painterId) {
+  filters.reset();
+  filters.elements.selectedPainter.value = painterId;
+  renderHistory();
+  window.location.hash = 'history';
+}
+
+function painterNameButton(summary) {
+  const button = action(summary.name, 'history', summary.painterId, 'link-button');
+  button.title = `See ${summary.name}’s orders`;
+  return button;
+}
+
+function renderBoard() {
+  boardList.replaceChildren();
+  const ranked = [...summaries.values()];
+  if (!state.orders.length || !ranked.length) {
+    emptyRow(boardList, 4, 'Painters’ points will appear here after the first order.');
+    return;
+  }
+  for (const [index, summary] of ranked.slice(0, BOARD_SIZE).entries()) {
+    const row = element('tr');
+    const name = cell(row, undefined, { header: true });
+    name.append(element('span', String(index + 1), 'rank'), painterNameButton(summary));
+    cell(row, formatPoints(summary.thisMonth), { numeric: true });
+    cell(row, formatPoints(summary.total), { numeric: true }).classList.add('strong');
+    cell(row, formatLastPurchase(summary.lastPurchase, today()), { numeric: true });
+    boardList.append(row);
+  }
+}
+
+// Other pages
 
 function renderProducts() {
   const search = productSearch.value.trim().toLowerCase();
   productList.replaceChildren();
   const products = state.products.filter((product) => product.name.toLowerCase().includes(search));
-  if (products.length === 0) emptyRow(productList, 4, state.products.length ? 'No matching products.' : 'Add your first paint product.');
+  if (products.length === 0) emptyRow(productList, 4, state.products.length ? 'No matching paints.' : 'Add your first paint using the form.');
   for (const product of products) {
     const row = element('tr');
     cell(row, product.name, { header: true });
     cell(row, formatQuantity(product.rate), { numeric: true });
-    cell(row).append(element('span', product.archived ? 'Archived' : 'Active', product.archived ? 'badge inactive' : 'badge'));
+    cell(row).append(element('span', product.archived ? 'Hidden' : 'In use', product.archived ? 'badge inactive' : 'badge'));
     const actions = element('div', undefined, 'actions');
-    actions.append(action('Edit', 'edit', product.id), action(product.archived ? 'Reactivate' : 'Archive', product.archived ? 'reactivate' : 'archive', product.id));
+    actions.append(action('Edit', 'edit', product.id), action(product.archived ? 'Show in orders' : 'Hide from orders', product.archived ? 'reactivate' : 'archive', product.id));
     cell(row).append(actions);
     productList.append(row);
   }
@@ -217,12 +380,15 @@ function renderPainters() {
   painterList.replaceChildren();
   const painters = state.painters.filter((painter) => painter.name.toLowerCase().includes(search)
     || (searchIsPhone && painter.phone.includes(phoneSearch)));
-  if (painters.length === 0) emptyRow(painterList, 4, state.painters.length ? 'No matching painters.' : 'Add your first painter.');
+  if (painters.length === 0) emptyRow(painterList, 6, state.painters.length ? 'No matching painters.' : 'Add your first painter using the form, or while recording an order.');
   for (const painter of painters) {
+    const summary = summaryFor(painter.id);
     const row = element('tr');
     cell(row, painter.name, { header: true });
-    cell(row, '+' + painter.phone);
-    cell(row, formatPoints(balances.get(painter.id) || 0), { numeric: true });
+    cell(row, formatPhone(painter.phone));
+    cell(row, formatPoints(summary.thisMonth), { numeric: true });
+    cell(row, formatPoints(summary.total), { numeric: true }).classList.add('strong');
+    cell(row, formatLastPurchase(summary.lastPurchase, today()), { numeric: true });
     const actions = element('div', undefined, 'actions');
     actions.append(action('Edit', 'edit', painter.id), action('History', 'history', painter.id));
     cell(row).append(actions);
@@ -237,7 +403,7 @@ function renderHistory() {
   const to = filters.elements.to.value;
   historyList.replaceChildren();
   if (from && to && from > to) {
-    document.querySelector('#history-results').textContent = 'The from date must be on or before the to date.';
+    $('#history-results').textContent = 'The from date must be on or before the to date.';
     return;
   }
   const names = new Map(state.painters.map((painter) => [painter.id, painter.name]));
@@ -246,7 +412,7 @@ function renderHistory() {
     return text.includes(search) && (!selectedPainter || order.painterId === selectedPainter)
       && (!from || order.date >= from) && (!to || order.date <= to);
   }).sort((first, second) => second.date.localeCompare(first.date));
-  document.querySelector('#history-results').textContent = `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}`;
+  $('#history-results').textContent = `${orders.length} ${orders.length === 1 ? 'order' : 'orders'}`;
   if (!orders.length) emptyRow(historyList, 7, state.orders.length ? 'No orders match these filters.' : 'Saved purchases will appear here.');
   for (const order of orders) {
     const row = element('tr');
@@ -256,17 +422,17 @@ function renderHistory() {
     cell(row, order.painterName);
     cell(row, formatQuantity(litres), { numeric: true });
     cell(row, formatPoints(order.points), { numeric: true });
-    cell(row).append(element('span', order.voided ? 'Voided' : 'Saved', order.voided ? 'badge inactive' : 'badge'));
+    cell(row).append(element('span', order.voided ? 'Cancelled' : 'Saved', order.voided ? 'badge inactive' : 'badge'));
     cell(row).append(action('View order', 'view', order.id));
     historyList.append(row);
   }
 }
 
 function renderDetails(order) {
-  document.querySelector('#detail-title').textContent = `Order ${order.number}`;
+  $('#detail-title').textContent = `Order ${order.number}`;
   const created = headingTime.format(new Date(order.createdAt));
-  document.querySelector('#detail-subtitle').textContent = `${order.painterName} · Purchase ${formatDate(order.date)} · Recorded ${created}`;
-  const detailLines = document.querySelector('#detail-lines');
+  $('#detail-subtitle').textContent = `${order.painterName} · Purchase ${formatDate(order.date)} · Recorded ${created}`;
+  const detailLines = $('#detail-lines');
   detailLines.replaceChildren();
   for (const item of order.lines) {
     const row = element('tr');
@@ -276,16 +442,16 @@ function renderDetails(order) {
     cell(row, formatPoints(item.points), { numeric: true });
     detailLines.append(row);
   }
-  document.querySelector('#detail-total').textContent = `Original points: ${formatPoints(order.points)}`;
-  const voidDetails = document.querySelector('#void-details');
+  $('#detail-total').textContent = `Points earned: ${formatPoints(order.points)}`;
+  const voidDetails = $('#void-details');
   voidDetails.hidden = !order.voided;
-  if (order.voided) voidDetails.textContent = `Voided ${headingTime.format(new Date(order.voided.at))}. ${order.voided.reason}`;
-  document.querySelector('#void-controls').hidden = Boolean(order.voided);
+  if (order.voided) voidDetails.textContent = `Cancelled ${headingTime.format(new Date(order.voided.at))}. Reason: ${order.voided.reason}`;
+  $('#void-controls').hidden = Boolean(order.voided);
   const draft = whatsappDraft(state, order);
-  document.querySelector('#detail-whatsapp').hidden = !draft;
-  const whatsappLink = document.querySelector('#whatsapp-link');
+  $('#detail-whatsapp').hidden = !draft;
+  const whatsappLink = $('#whatsapp-link');
   if (draft) {
-    document.querySelector('#whatsapp-message').textContent = draft.text;
+    $('#whatsapp-message').textContent = draft.text;
     whatsappLink.href = draft.url;
   } else {
     whatsappLink.removeAttribute('href');
@@ -298,20 +464,21 @@ function showOrder(id) {
   openOrderId = id;
   voidForm.reset();
   status(voidForm);
-  document.querySelector('#void-controls').open = false;
+  $('#void-controls').open = false;
   renderDetails(order);
   if (!dialog.open) dialog.showModal();
 }
 
 function countText(data) {
   const count = (length, noun) => `${length} ${noun}${length === 1 ? '' : 's'}`;
-  return [count(data.products.length, 'product'), count(data.painters.length, 'painter'), count(data.orders.length, 'order')].join(', ');
+  return [count(data.products.length, 'paint'), count(data.painters.length, 'painter'), count(data.orders.length, 'order')].join(', ');
 }
 
 function render(next) {
   state = next;
-  document.querySelector('#startup-error').hidden = true;
+  $('#startup-error').hidden = true;
   availableProducts = state.products.filter((product) => !product.archived);
+  summaries = new Map(painterSummaries(state, today()).map((summary) => [summary.painterId, summary]));
   const names = new Map();
   for (const painter of state.painters) {
     const name = painter.name.toLowerCase();
@@ -319,18 +486,15 @@ function render(next) {
   }
   painterOptions = state.painters.map((painter) => ({
     id: painter.id,
-    name: names.get(painter.name.toLowerCase()) > 1 ? `${painter.name} (+${painter.phone})` : painter.name,
+    name: names.get(painter.name.toLowerCase()) > 1 ? `${painter.name} (${formatPhone(painter.phone)})` : painter.name,
   }));
   fillSelect(filters.elements.selectedPainter, painterOptions, 'All painters');
-  balances = new Map();
-  for (const order of state.orders) {
-    if (!order.voided) balances.set(order.painterId, (balances.get(order.painterId) || 0) + order.points);
-  }
   renderOrderForm();
+  renderBoard();
   renderProducts();
   renderPainters();
   renderHistory();
-  document.querySelector('#record-count').textContent = countText(state);
+  $('#record-count').textContent = countText(state);
   if (dialog.open) {
     const order = state.orders.find((entry) => entry.id === openOrderId);
     if (order) renderDetails(order);
@@ -366,8 +530,134 @@ function clearRestoreReview() {
   restoreReview.hidden = true;
 }
 
+function bindOrder() {
+  createCombobox({
+    input: painterQuery,
+    list: $('#painter-options'),
+    getOptions: painterChoices,
+    onPick(option, query) {
+      if (option.kind === 'add') openNewPainter(query);
+      else choosePainter(option.id);
+    },
+  });
+  createCombobox({
+    input: paintQuery,
+    list: $('#paint-options'),
+    getOptions: paintChoices,
+    onPick(option) {
+      paintQuery.value = '';
+      addPaint(option.id);
+    },
+  });
+
+  $('#change-painter').addEventListener('click', () => {
+    chosenPainterId = '';
+    showPainterSearch();
+    updateOrderSummary();
+    painterQuery.focus();
+  });
+  $('#cancel-new-painter').addEventListener('click', () => {
+    newPainter.hidden = true;
+    painterQuery.focus();
+  });
+  const addButton = $('#add-new-painter');
+  addButton.addEventListener('click', async () => {
+    if (addButton.disabled) return;
+    addButton.disabled = true;
+    status($('#new-painter-status'));
+    try {
+      const details = {
+        name: orderForm.elements.newPainterName.value,
+        phone: orderForm.elements.newPainterPhone.value,
+        whatsapp: orderForm.elements.newPainterWhatsapp.checked,
+      };
+      const change = await repository.transact((draft) => savePainter(draft, details));
+      render(change.state);
+      choosePainter(change.result);
+      paintQuery.focus();
+    } catch (error) {
+      status($('#new-painter-status'), error.message, true);
+    } finally {
+      addButton.disabled = false;
+    }
+  });
+
+  // Enter never saves the order by accident; in the new-painter fields it adds the painter.
+  orderForm.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.target.matches('button, [role="combobox"]')) return;
+    event.preventDefault();
+    if (newPainter.contains(event.target)) addButton.click();
+  });
+
+  orderLines.addEventListener('click', (event) => {
+    const quick = event.target.closest('[data-add]');
+    const remove = event.target.closest('[data-remove]');
+    const row = event.target.closest('tr');
+    if (quick) {
+      const litres = row.querySelector('[data-litres]');
+      const next = addLitres(litres.value, Number(quick.dataset.add));
+      if (next === null) {
+        status(orderForm, 'Litres can be up to 9,999.99.', true);
+        return;
+      }
+      litres.value = next;
+      orderSaved.hidden = true;
+      status(orderForm);
+      updateOrderSummary();
+    } else if (remove) {
+      row.remove();
+      updateOrderSummary();
+      paintQuery.focus();
+    }
+  });
+
+  $('#change-date').addEventListener('click', () => {
+    dateField.hidden = false;
+    $('#change-date').hidden = true;
+    orderForm.elements.date.focus();
+  });
+
+  orderForm.addEventListener('focusin', limitDateToToday);
+  orderForm.addEventListener('input', (event) => {
+    orderSaved.hidden = true;
+    if (!newPainter.contains(event.target)) status(orderForm);
+    updateOrderSummary();
+  });
+
+  saveWith(orderForm, async () => {
+    const payload = {
+      id: orderId, painterId: chosenPainterId, date: orderForm.elements.date.value,
+      lines: [...orderLines.rows].map((row) => {
+        const product = availableProducts.find((entry) => entry.id === row.dataset.productId);
+        return {
+          productId: row.dataset.productId, litres: row.querySelector('[data-litres]').value,
+          expectedRate: product?.rate, expectedName: product?.name,
+        };
+      }),
+    };
+    if (!payload.painterId) {
+      painterQuery.focus();
+      throw new Error('Choose who is buying in step 1.');
+    }
+    if (!payload.lines.length) {
+      paintQuery.focus();
+      throw new Error('Add at least one paint in step 2.');
+    }
+    let change;
+    try {
+      change = await repository.transact((draft) => createOrder(draft, payload));
+    } catch (error) {
+      render(repository.read());
+      throw error;
+    }
+    render(change.state);
+    resetOrder();
+    showSaved(change.result);
+  });
+}
+
 function bind() {
-  for (const [form, noun] of [[productForm, 'product'], [painterForm, 'painter']]) {
+  for (const [form, noun] of [[productForm, 'paint'], [painterForm, 'painter']]) {
     form.querySelector('[data-cancel]').addEventListener('click', () => setFormMode(form, noun));
   }
 
@@ -375,9 +665,9 @@ function bind() {
     const editing = productForm.dataset.editId;
     const data = { id: editing, name: productForm.elements.productName.value, rate: productForm.elements.rate.value };
     const change = await repository.transact((draft) => saveProduct(draft, data));
-    setFormMode(productForm, 'product');
+    setFormMode(productForm, 'paint');
     render(change.state);
-    status(productForm, editing ? 'Product updated.' : 'Product added.');
+    status(productForm, editing ? 'Paint updated.' : 'Paint added. It can now be used in orders.');
   });
 
   saveWith(painterForm, async () => {
@@ -398,7 +688,7 @@ function bind() {
     const product = state.products.find((entry) => entry.id === button.dataset.id);
     if (!product) return;
     if (button.dataset.action === 'edit') {
-      setFormMode(productForm, 'product', product.id);
+      setFormMode(productForm, 'paint', product.id);
       productForm.elements.productName.value = product.name;
       productForm.elements.rate.value = product.rate / 100;
       productForm.elements.productName.focus();
@@ -409,7 +699,7 @@ function bind() {
     try {
       const change = await repository.transact((draft) => setProductArchived(draft, product.id, archived));
       render(change.state);
-      status(productForm, archived ? 'Product archived.' : 'Product reactivated.');
+      status(productForm, archived ? `${product.name} is hidden from new orders.` : `${product.name} can be used in orders again.`);
     } catch (error) {
       status(productForm, error.message, true);
     } finally {
@@ -423,17 +713,19 @@ function bind() {
     const painter = state.painters.find((entry) => entry.id === button.dataset.id);
     if (!painter) return;
     if (button.dataset.action === 'history') {
-      filters.reset();
-      filters.elements.selectedPainter.value = painter.id;
-      renderHistory();
-      window.location.hash = 'history';
+      showPainterHistory(painter.id);
       return;
     }
     setFormMode(painterForm, 'painter', painter.id);
     painterForm.elements.painterName.value = painter.name;
-    painterForm.elements.phone.value = '+' + painter.phone;
+    painterForm.elements.phone.value = formatPhone(painter.phone);
     painterForm.elements.whatsapp.checked = painter.whatsapp;
     painterForm.elements.painterName.focus();
+  });
+
+  boardList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action="history"]');
+    if (button) showPainterHistory(button.dataset.id);
   });
 
   productSearch.addEventListener('input', renderProducts);
@@ -442,61 +734,15 @@ function bind() {
   filters.addEventListener('reset', () => queueMicrotask(renderHistory));
   filters.addEventListener('submit', (event) => event.preventDefault());
 
-  orderForm.addEventListener('focusin', limitDateToToday);
-  orderForm.addEventListener('input', () => {
-    orderSaved.hidden = true;
-    status(orderForm);
-    updateOrderSummary();
-  });
-  document.querySelector('#add-line').addEventListener('click', () => {
-    addOrderLine(availableProducts.length === 1 ? availableProducts[0].id : '').querySelector('[data-product]').focus();
-    updateOrderSummary();
-  });
-  orderLines.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-remove]');
-    if (!button || orderLines.rows.length === 1) return;
-    const row = button.closest('tr');
-    const focus = (row.nextElementSibling || row.previousElementSibling).querySelector('[data-product]');
-    row.remove();
-    focus.focus();
-    updateOrderSummary();
-  });
-
-  saveWith(orderForm, async () => {
-    const payload = {
-      id: orderId, painterId: painterSelect.value, date: orderForm.elements.date.value,
-      lines: [...orderLines.rows].map((row) => {
-        const productId = row.querySelector('[data-product]').value;
-        const product = availableProducts.find((entry) => entry.id === productId);
-        return { productId, litres: row.querySelector('[data-litres]').value, expectedRate: product?.rate, expectedName: product?.name };
-      }),
-    };
-    let change;
-    try {
-      change = await repository.transact((draft) => createOrder(draft, payload));
-    } catch (error) {
-      render(repository.read());
-      throw error;
-    }
-    render(change.state);
-    const order = change.result;
-    resetOrder({ afterSave: true });
-    const draft = whatsappDraft(state, order);
-    const actions = element('div', undefined, 'actions');
-    actions.append(action('View order', 'view', order.id));
-    if (draft) {
-      const whatsapp = link('Open WhatsApp', draft.url);
-      whatsapp.target = '_blank';
-      whatsapp.rel = 'noopener noreferrer';
-      actions.append(whatsapp);
-    }
-    orderSaved.replaceChildren(element('p', `Saved ${order.number} · ${formatPoints(order.points)} points earned.`), actions);
-    orderSaved.hidden = false;
-  });
+  bindOrder();
 
   function routeToOrder(event) {
-    const button = event.target.closest('[data-action="view"]');
-    if (button) showOrder(button.dataset.id);
+    const button = event.target.closest('[data-action]');
+    if (button?.dataset.action === 'view') showOrder(button.dataset.id);
+    if (button?.dataset.action === 'next') {
+      orderSaved.hidden = true;
+      painterQuery.focus();
+    }
   }
 
   historyList.addEventListener('click', routeToOrder);
@@ -509,8 +755,8 @@ function bind() {
     render(change.state);
   });
 
-  document.querySelector('#download-backup').addEventListener('click', () => {
-    const output = document.querySelector('#backup-status');
+  $('#download-backup').addEventListener('click', () => {
+    const output = $('#backup-status');
     try {
       downloadBackup();
       status(output, 'Backup download started.');
@@ -528,7 +774,7 @@ function bind() {
       const backup = parseBackup(await file.text());
       if (file !== restoreForm.elements.file.files[0]) return;
       pendingRestore = { backup, snapshot: repository.snapshot() };
-      document.querySelector('#restore-count').textContent = `Backup: ${countText(backup)}.`;
+      $('#restore-count').textContent = `Backup: ${countText(backup)}.`;
       restoreReview.hidden = false;
     } catch (error) {
       if (file === restoreForm.elements.file.files[0]) status(restoreForm, error.message, true);
@@ -540,7 +786,7 @@ function bind() {
     const restored = await repository.restore(pendingRestore.backup, pendingRestore.snapshot);
     restoreForm.reset();
     clearRestoreReview();
-    setFormMode(productForm, 'product');
+    setFormMode(productForm, 'paint');
     setFormMode(painterForm, 'painter');
     orderSaved.hidden = true;
     render(restored.state);

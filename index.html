@@ -17,7 +17,7 @@
     </a>
     <nav aria-label="Portal">
       <a href="#new-order" aria-current="page">New order</a>
-      <a href="#products">Products</a>
+      <a href="#paints">Paints</a>
       <a href="#painters">Painters</a>
       <a href="#history">History</a>
       <a href="#backup">Backup</a>
@@ -37,68 +37,129 @@
         <p>Record a paint purchase and see the painter’s points update.</p>
       </div>
     </div>
-    <div class="notice" id="order-setup" hidden></div>
+
+    <div class="notice welcome" id="order-setup" hidden>
+      <h2>Welcome! Three steps to your first order</h2>
+      <ol>
+        <li><strong>Add your paints</strong> and the points each litre earns. <a class="button primary" href="#paints">Add paints</a></li>
+        <li>Add a painter. You can do this while recording the order.</li>
+        <li>Record the order and send the painter a WhatsApp message.</li>
+      </ol>
+    </div>
+
+    <div class="notice saved" role="status" id="order-saved" hidden></div>
+
     <form class="order-grid" id="order-form" hidden>
-      <div class="card">
-        <div class="fields">
-          <div class="outlined-field">
-            <label class="field-label" for="order-painter">Painter</label>
-            <span class="select-wrap"><select id="order-painter" name="painter" required></select></span>
+      <div class="order-steps">
+        <div class="card step" id="step-painter">
+          <h2><span class="step-number" id="painter-step-number">1</span> Who is buying?</h2>
+          <div id="painter-picker" class="combo">
+            <label class="outlined-field">
+              <span class="field-label">Painter name or phone</span>
+              <input id="order-painter-search" type="search" placeholder="e.g. Ravi or 98765 43210">
+            </label>
+            <ul class="combo-list" id="painter-options" hidden></ul>
           </div>
-          <label class="outlined-field">
-            <span class="field-label">Purchase date</span>
-            <input name="date" type="date" required>
-          </label>
+          <div class="inline-form" id="new-painter" hidden>
+            <h3>New painter</h3>
+            <label class="outlined-field"><span class="field-label">Painter name</span><input name="newPainterName" maxlength="80" placeholder="e.g. Ravi Kumar"></label>
+            <label class="outlined-field"><span class="field-label">Mobile number</span><input name="newPainterPhone" type="tel" maxlength="25" placeholder="e.g. 98765 43210"></label>
+            <label class="check"><input name="newPainterWhatsapp" type="checkbox" checked> Send them points updates on WhatsApp</label>
+            <div class="actions">
+              <button class="button primary" type="button" id="add-new-painter">Add &amp; use this painter</button>
+              <button class="button text" type="button" id="cancel-new-painter">Cancel</button>
+            </div>
+            <p class="form-status" role="status" id="new-painter-status"></p>
+          </div>
+          <div id="painter-chosen" hidden>
+            <p class="chosen">✓ <strong id="chosen-name"></strong> · <span id="chosen-phone"></span>
+              <button class="button text" type="button" id="change-painter">Change</button></p>
+            <dl class="painter-stats">
+              <div><dt>Total points</dt><dd id="chosen-total"></dd></div>
+              <div><dt>This month</dt><dd id="chosen-month"></dd></div>
+              <div><dt>Orders so far</dt><dd id="chosen-orders"></dd></div>
+              <div><dt>Last purchase</dt><dd id="chosen-last"></dd></div>
+            </dl>
+          </div>
         </div>
-        <div class="table-wrap order-lines">
-          <table aria-label="Paint items in this order">
-            <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Pts/L</th><th class="numeric" scope="col">Points</th><th class="action" scope="col">Remove</th></tr></thead>
-            <tbody id="order-lines"></tbody>
-          </table>
+
+        <div class="card step">
+          <h2><span class="step-number">2</span> What paint did they buy?</h2>
+          <div class="table-wrap order-lines" id="order-lines-wrap" hidden>
+            <table aria-label="Paints in this order">
+              <thead><tr><th scope="col">Paint</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Points</th><th class="action" scope="col">Remove</th></tr></thead>
+              <tbody id="order-lines"></tbody>
+            </table>
+          </div>
+          <div class="combo">
+            <label class="outlined-field">
+              <span class="field-label" id="paint-search-label">Add a paint — type its name</span>
+              <input id="paint-search" type="search" placeholder="Click to see all paints">
+            </label>
+            <ul class="combo-list" id="paint-options" hidden></ul>
+          </div>
+          <p class="field-help">Two 4-litre cans? Tap <strong>+4</strong> twice.</p>
         </div>
-        <button class="button outline" id="add-line" type="button">Add product</button>
       </div>
-      <aside class="card summary" aria-labelledby="summary-title">
-        <h2 id="summary-title">Points earned</h2>
-        <p class="amount"><output id="order-points">0</output> <span>pts</span></p>
+
+      <aside class="card summary step" aria-labelledby="summary-title">
+        <h2 id="summary-title"><span class="step-number">3</span> Check and save</h2>
+        <p class="amount"><output id="order-points">0</output> <span>points</span></p>
         <dl>
-          <div><dt>Previous balance</dt><dd id="previous-balance">0</dd></div>
-          <div><dt>Updated balance</dt><dd id="updated-balance">0</dd></div>
+          <div><dt id="previous-balance-label">Painter has now</dt><dd id="previous-balance">—</dd></div>
+          <div><dt>After this order</dt><dd id="updated-balance">—</dd></div>
+          <div><dt>Purchase date</dt><dd><span id="date-text">Today</span> <button class="button text inline" type="button" id="change-date">change</button></dd></div>
         </dl>
-        <button class="button primary" type="submit">Save order</button>
+        <label class="outlined-field" id="date-field" hidden>
+          <span class="field-label">Purchase date</span>
+          <input name="date" type="date" required>
+        </label>
+        <button class="button primary big" type="submit">Save order</button>
         <p class="form-status" role="status" data-status></p>
       </aside>
     </form>
-    <div class="notice" role="status" id="order-saved" hidden></div>
+
+    <section class="card points-board" aria-labelledby="board-title">
+      <div class="board-head">
+        <h2 id="board-title">Painters’ points</h2>
+        <a class="button text" href="#painters">See all painters</a>
+      </div>
+      <div class="table-wrap">
+        <table aria-labelledby="board-title">
+          <thead><tr><th scope="col">Painter</th><th class="numeric" scope="col">This month</th><th class="numeric" scope="col">Total points</th><th class="numeric" scope="col">Last purchase</th></tr></thead>
+          <tbody id="board-list"></tbody>
+        </table>
+      </div>
+    </section>
   </section>
 
-  <section class="page" id="products" aria-labelledby="products-title" hidden>
-    <div class="page-heading"><h1 id="products-title">Products</h1><p>Set the points awarded per litre for each paint product.</p></div>
+  <section class="page" id="paints" aria-labelledby="paints-title" hidden>
+    <div class="page-heading"><h1 id="paints-title">Paints</h1><p>Set how many points each litre of paint earns.</p></div>
     <div class="management-grid">
       <div class="stack">
         <label class="outlined-field">
-          <span class="field-label">Search products</span>
+          <span class="field-label">Search paints</span>
           <input id="product-search" type="search">
         </label>
         <div class="table-wrap">
-          <table aria-labelledby="products-title">
-            <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Pts/L</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <table aria-labelledby="paints-title">
+            <thead><tr><th scope="col">Paint</th><th class="numeric" scope="col">Points per litre</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
             <tbody id="product-list"></tbody>
           </table>
         </div>
       </div>
-      <form id="product-form" class="card stack">
-        <h2>Add product</h2>
-        <label class="outlined-field"><span class="field-label">Product name</span><input name="productName" required maxlength="80"></label>
-        <label class="outlined-field"><span class="field-label">Points per litre</span><input name="rate" type="number" min="0" max="9999.99" step="0.01" required></label>
-        <div class="actions"><button class="button primary" type="submit">Add product</button><button class="button text" type="button" data-cancel hidden>Cancel edit</button></div>
+      <form id="product-form" class="card stack add-form">
+        <h2>Add paint</h2>
+        <label class="outlined-field"><span class="field-label">Paint name</span><input name="productName" required maxlength="80" placeholder="e.g. Premium Interior Emulsion"></label>
+        <label class="outlined-field"><span class="field-label">Points per litre</span><input name="rate" type="number" min="0" max="9999.99" step="0.01" required placeholder="e.g. 5"></label>
+        <div class="actions"><button class="button primary" type="submit">Add paint</button><button class="button text" type="button" data-cancel hidden>Cancel edit</button></div>
         <p class="form-status" role="status" data-status></p>
       </form>
     </div>
   </section>
 
   <section class="page" id="painters" aria-labelledby="painters-title" hidden>
-    <div class="page-heading"><h1 id="painters-title">Painters</h1><p>Manage phone numbers and view each painter’s points balance.</p></div>
+    <div class="page-heading"><h1 id="painters-title">Painters</h1><p>Manage phone numbers and see each painter’s points.</p></div>
     <div class="management-grid">
       <div class="stack">
         <label class="outlined-field">
@@ -107,17 +168,17 @@
         </label>
         <div class="table-wrap">
           <table aria-labelledby="painters-title">
-            <thead><tr><th scope="col">Painter</th><th scope="col">Phone</th><th class="numeric" scope="col">Points</th><th scope="col">Actions</th></tr></thead>
+            <thead><tr><th scope="col">Painter</th><th scope="col">Phone</th><th class="numeric" scope="col">This month</th><th class="numeric" scope="col">Total points</th><th class="numeric" scope="col">Last purchase</th><th scope="col">Actions</th></tr></thead>
             <tbody id="painter-list"></tbody>
           </table>
         </div>
       </div>
-      <form id="painter-form" class="card stack">
+      <form id="painter-form" class="card stack add-form">
         <h2>Add painter</h2>
-        <label class="outlined-field"><span class="field-label">Painter name</span><input name="painterName" required maxlength="80"></label>
-        <label class="outlined-field"><span class="field-label">Phone number</span><input name="phone" type="tel" required maxlength="25" aria-describedby="phone-help"></label>
+        <label class="outlined-field"><span class="field-label">Painter name</span><input name="painterName" required maxlength="80" placeholder="e.g. Ravi Kumar"></label>
+        <label class="outlined-field"><span class="field-label">Mobile number</span><input name="phone" type="tel" required maxlength="25" aria-describedby="phone-help" placeholder="e.g. 98765 43210"></label>
         <p class="field-help" id="phone-help">Use a 10-digit Indian mobile number or include the country code.</p>
-        <label class="check"><input name="whatsapp" type="checkbox"> Painter wants WhatsApp updates</label>
+        <label class="check"><input name="whatsapp" type="checkbox"> Send them points updates on WhatsApp</label>
         <div class="actions"><button class="button primary" type="submit">Add painter</button><button class="button text" type="button" data-cancel hidden>Cancel edit</button></div>
         <p class="form-status" role="status" data-status></p>
       </form>
@@ -125,7 +186,7 @@
   </section>
 
   <section class="page" id="history" aria-labelledby="history-title" hidden>
-    <div class="page-heading"><h1 id="history-title">Order history</h1><p>Find saved purchases and review the rates used on each order.</p></div>
+    <div class="page-heading"><h1 id="history-title">Order history</h1><p>Find saved purchases and review the points used on each order.</p></div>
     <form id="history-filter" class="filters" aria-label="Filter order history">
       <label class="outlined-field"><span class="field-label">Search by order or painter</span><input name="query" type="search"></label>
       <div class="outlined-field"><label class="field-label" for="history-painter">Filter by painter</label><span class="select-wrap"><select id="history-painter" name="selectedPainter"></select></span></div>
@@ -173,8 +234,8 @@
   </div>
   <p class="notice" id="void-details" hidden></p>
   <div class="table-wrap">
-    <table aria-label="Saved paint items">
-      <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Pts/L</th><th class="numeric" scope="col">Points</th></tr></thead>
+    <table aria-label="Saved paints">
+      <thead><tr><th scope="col">Paint</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Points per litre</th><th class="numeric" scope="col">Points</th></tr></thead>
       <tbody id="detail-lines"></tbody>
     </table>
   </div>
@@ -184,10 +245,11 @@
     <a id="whatsapp-link" class="button primary" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
   </div>
   <details id="void-controls">
-    <summary>Void order</summary>
+    <summary>Cancel order</summary>
     <form id="void-form" class="stack">
-      <label class="outlined-field"><span class="field-label">Reason for voiding</span><input name="reason" maxlength="240" required></label>
-      <button class="button danger" type="submit">Confirm void</button>
+      <p class="field-help">The order stays in History marked Cancelled, and its points are taken off the painter’s total.</p>
+      <label class="outlined-field"><span class="field-label">Why is this order cancelled?</span><input name="reason" maxlength="240" required placeholder="e.g. Wrong litres entered"></label>
+      <button class="button danger" type="submit">Cancel this order</button>
       <p class="form-status" role="status" data-status></p>
     </form>
   </details>
@@ -195,11 +257,15 @@
 
 <template id="line-template">
   <tr>
-    <td><span class="select-wrap"><select data-product required aria-label="Paint product"></select></span></td>
-    <td class="numeric litres"><input data-litres type="number" min="0.01" max="9999.99" step="0.01" required aria-label="Litres"></td>
-    <td class="numeric" data-rate></td>
+    <th scope="row"><span data-name></span><small class="line-rate" data-rate></small></th>
+    <td class="numeric litres">
+      <input data-litres type="number" min="0.01" max="9999.99" step="0.01" required>
+      <span class="quick" role="group" aria-label="Add litres">
+        <button type="button" data-add="1" aria-label="Add 1 litre">+1</button><button type="button" data-add="4" aria-label="Add 4 litres">+4</button><button type="button" data-add="10" aria-label="Add 10 litres">+10</button><button type="button" data-add="20" aria-label="Add 20 litres">+20</button>
+      </span>
+    </td>
     <td class="numeric" data-points></td>
-    <td class="action"><button class="remove" data-remove type="button" aria-label="Remove product">×</button></td>
+    <td class="action"><button class="remove" data-remove type="button">×</button></td>
   </tr>
 </template>
 </body>

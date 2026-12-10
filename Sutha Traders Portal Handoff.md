@@ -7,8 +7,8 @@ The first working version is in the Sutha Traders workspace. Start with `index.h
 ## Agreed scope
 
 - **One shop computer and one designated Chrome profile.** Plain HTML, CSS, and JavaScript. Browser storage holds the records, and the launcher serves the static files on loopback.
-- **Products and painters.** Staff can add, edit, archive, and reactivate products. Each product has a points-per-litre rate. Staff add painters with a name, a phone number, and their preference for WhatsApp updates. The live catalogue starts empty because the list of about 20 paint products and rates will be provided later.
-- **Order entry and history.** Staff choose a painter, add paint products and litres, and save a dated order. Points calculate live. Fractional points are kept. History is searchable and can be filtered by painter and date. Voiding an order requires a reason, retains the original record, and reverses its effect on the balance.
+- **Paints and painters.** The screens call products **Paints**. Staff can add, edit, hide from orders, and show again each paint. Each product has a points-per-litre rate. Staff add painters with a name, a phone number, and their preference for WhatsApp updates. The live catalogue starts empty because the list of about 20 paint products and rates will be provided later.
+- **Order entry and history.** Staff choose a painter, add paint products and litres, and save a dated order. Points calculate live. Fractional points are kept. History is searchable and can be filtered by painter and date. Cancelling an order (internally a void) requires a reason, retains the original record, and reverses its effect on the balance.
 - **WhatsApp.** After saving an order, staff can open a prefilled message for a painter who wants updates. The draft includes the purchase date, order number, points earned, and current balance. Staff tap Send in WhatsApp. The portal is earn-only at launch.
 - **Design and branding.** The user selected Navy & Colour with Google Material-style outlined dropdowns and tables. Use the supplied `sudha-traders-logo.png` as-is. The artwork reads **Sudha Traders**. The user separately approved **Sutha Traders** in the WhatsApp wording, so confirm any spelling change with them before applying it.
 
@@ -20,9 +20,12 @@ Paths are relative to the project workspace.
 | --- | --- |
 | `Start Portal.command` | Executable macOS launcher. Runs Python 3’s static server on `127.0.0.1:8765` and opens the portal in Chrome. |
 | `index.html` and `portal.css` | Working screens and the selected visual design. |
-| `portal.mjs` | Browser UI, form handling, history filters, order dialog, and backup download and restore. |
+| `portal.mjs` | Browser UI: the three-step New order screen, painters' points table, history filters, order dialog, and backup download and restore. |
+| `order-helpers.mjs` | Pure helpers for painter and paint search, quick litre buttons, painter points summaries, and phone display. |
+| `combobox.mjs` | Accessible type-to-find list used for painter and paint search. |
 | `rewards.mjs` | Business rules, points arithmetic, record validation, local storage, and WhatsApp draft generation. |
-| `rewards.test.mjs` | Automated tests for points, purchase history, retries, voids, consent, and backup integrity. |
+| `rewards.test.mjs`, `order-helpers.test.mjs` | Automated tests for points, purchase history, retries, cancellations, consent, backup integrity, search, quick litres, and points summaries. |
+| `docs/superpowers/specs/` | Design notes for the novice-friendly screens (2026-12-10). |
 | `sudha-traders-logo.png` and `painter-colour-hero.jpg` | User-supplied logo and the original ImageGen photo used by the working portal. |
 | `design-options.html` and `rewards-preview.html` | Earlier design gallery and interactive preview. The gallery contains five layout concepts and two visual themes. The preview uses sample data. |
 
@@ -36,16 +39,16 @@ Paths are relative to the project workspace.
 ## Launch and verify
 
 1. Double-click `Start Portal.command` on the shop Mac. Keep its Terminal window open and use the Chrome tab at `http://127.0.0.1:8765/`. Start with a separate Chrome profile for trial data.
-2. Add a sample product at 5 points per litre and a test painter. Save a 2.5 L purchase and confirm the result is 12.5 points. Reload the page, confirm the order is still in History, and review the WhatsApp draft.
+2. On **Paints**, add a sample paint at 5 points per litre. On **New order**, type a new painter's name and mobile in step 1, choose **+ Add … as a new painter**, then add the paint in step 2 and enter 2.5 litres (or tap +1 twice and type the rest). Confirm 12.5 points, save, and check the green saved box, its WhatsApp message, and the **Painters' points** table. Reload and confirm the order is still in History.
 3. Download a backup and restore it in the trial profile. Once the trial passes, switch to the designated shop profile and enter real products and painters as the list becomes available.
 
 Run the automated tests from the project folder with:
 
 ```sh
-node --test rewards.test.mjs
+node --test rewards.test.mjs order-helpers.test.mjs
 ```
 
-All nine tests passed. Chromium also verified keyboard dropdown selection, fractional points, persistence after reload, historical rates after an edit, voiding, WhatsApp drafts, backup download and recovery, and mobile overflow. The automated browser served the local files through intercepted requests. The execution sandbox blocked the real loopback listener, so the Mac launcher itself still needs its first successful run outside that sandbox. Chromium’s normal launch hit a macOS Mach port permission error. Single-process Chromium worked for the automated checks.
+All 16 tests passed. The new screens were also checked in Chrome on 10 Dec 2026: adding a painter during an order, quick litre buttons, Enter not saving, the saved box, the points table, and cancelling. The earlier Chromium notes below apply to the first version. Chromium also verified keyboard dropdown selection, fractional points, persistence after reload, historical rates after an edit, voiding, WhatsApp drafts, backup download and recovery, and mobile overflow. The automated browser served the local files through intercepted requests. The execution sandbox blocked the real loopback listener, so the Mac launcher itself still needs its first successful run outside that sandbox. Chromium’s normal launch hit a macOS Mach port permission error. Single-process Chromium worked for the automated checks.
 
 ## Future scope
 
