@@ -192,7 +192,9 @@ export async function handleApi(request, { store, accounts: accountsText, ip = '
     }
     if (request.method === 'PUT') return await saveRecords(request, store, account, now);
     return json(405, { error: 'Not allowed.' });
-  } catch {
+  } catch (error) {
+    // Shown in Cloudflare under Workers > sutha-traders > Observability > Logs.
+    console.error(`${request.method} ${new URL(request.url).pathname} failed:`, error?.stack || error);
     return json(500, { error: 'The server could not complete this request. Try again.' });
   }
 }
