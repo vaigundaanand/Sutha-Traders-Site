@@ -19,6 +19,7 @@ Paths are relative to the project workspace.
 | File | Role |
 | --- | --- |
 | `Start Portal.command` | Executable macOS launcher. Runs Python 3’s static server on `127.0.0.1:8765` and opens the portal in Chrome. |
+| `Start Portal.bat` and `serve_portal.py` | Windows launcher. Finds Python 3, serves the portal on `127.0.0.1:8765` with correct script types, and opens it in Chrome (or the default browser if Chrome isn't installed). |
 | `index.html` and `portal.css` | Working screens and the selected visual design. |
 | `portal.mjs` | Browser UI: the three-step New order screen, painters' points table, history filters, order dialog, and backup download and restore. |
 | `order-helpers.mjs` | Pure helpers for painter and paint search, quick litre buttons, painter points summaries, and phone display. |
@@ -49,6 +50,18 @@ node --test rewards.test.mjs order-helpers.test.mjs
 ```
 
 All 19 tests passed. The new screens were also checked in Chrome on 10 Dec 2026: adding a painter during an order, quick litre buttons, Enter not saving, the saved box, the points table, and cancelling. The earlier Chromium notes below apply to the first version. Chromium also verified keyboard dropdown selection, fractional points, persistence after reload, historical rates after an edit, voiding, WhatsApp drafts, backup download and recovery, and mobile overflow. The automated browser served the local files through intercepted requests. The execution sandbox blocked the real loopback listener, so the Mac launcher itself still needs its first successful run outside that sandbox. Chromium’s normal launch hit a macOS Mach port permission error. Single-process Chromium worked for the automated checks.
+
+## Running on Windows
+
+Not yet run on a Windows machine: written and tested on a Mac only (the server script, its file types, and the port-in-use message).
+
+1. **Install Python 3 once** from https://www.python.org/downloads/. In the installer, tick **Add python.exe to PATH**, then click **Install Now**. If Python is missing, the launcher says so.
+2. **Copy these files into one folder** on the Windows computer (for example `Documents\Sutha Traders Portal`): `index.html`, `portal.css`, `portal.mjs`, `rewards.mjs`, `order-helpers.mjs`, `combobox.mjs`, `sudha-traders-logo.png`, `painter-colour-hero.jpg`, `Start Portal.bat`, `serve_portal.py`. The other files (tests, design pages, docs, `.git`) aren't needed to run it.
+3. **Double-click `Start Portal.bat`.** A black window opens and Chrome opens at `http://127.0.0.1:8765/`. Keep the window open while using the portal, and close it to stop. If Windows shows "Windows protected your PC", choose **More info → Run anyway**.
+4. **Move existing records**: on the old computer use **Backup → Download JSON backup**; on Windows use **Backup → Restore** with that file. From then on, record orders on one computer only, because each computer and browser keeps its own records.
+5. Run the Launch and verify checks above on Windows before entering real data.
+
+The Windows screens use the Segoe UI font instead of Avenir Next; layout and behaviour are the same.
 
 ## Future scope
 
