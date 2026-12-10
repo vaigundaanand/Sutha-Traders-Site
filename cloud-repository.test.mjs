@@ -13,7 +13,7 @@ const ACCOUNTS = JSON.stringify([
 
 // Each device is a browser with its own cookie, talking to one shared server.
 function sharedServer() {
-  const env = { store: createPgliteStore(), accounts: ACCOUNTS };
+  const env = { store: createPgliteStore(), accounts: ACCOUNTS, paints: [] };
   return function device({ dropNextReply = false } = {}) {
     let cookie = '';
     let drop = dropNextReply;

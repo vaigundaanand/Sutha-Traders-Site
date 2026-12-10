@@ -1,6 +1,7 @@
 // The online records server: staff accounts, sign-in, and loading and saving each account's own records.
 // server/worker.mjs runs it on Cloudflare with Neon; server/preview.mjs runs it locally with PGlite.
-import { validateBackup } from '../rewards.mjs';
+import { newState, saveProduct, validateBackup } from '../rewards.mjs';
+import { DEFAULT_PAINTS } from './default-paints.mjs';
 
 const COOKIE = 'sutha_session';
 const DAY = 24 * 60 * 60 * 1000;
@@ -150,9 +151,22 @@ async function saveRecords(request, store, account, now) {
   return json(200, { revision: state.revision });
 }
 
+// A brand-new account (nothing ever saved) starts with the default paints, saved once as revision 1.
+async function recordsFor(store, account, paints, now) {
+  const saved = await store.load(account.username);
+  if (saved.revision !== 0 || saved.state || !paints.length) return saved;
+  const state = newState();
+  for (const [name, rate] of paints) saveProduct(state, { name, rate: String(rate) });
+  state.revision = 1;
+  const stored = await store.save(account.username, 0, JSON.stringify(state), 1, indiaDate(now), indiaDate(now - KEEP_DAILY_COPIES * DAY));
+  // Another device may have started this account at the same moment; then use what it saved.
+  return stored ? { revision: 1, state } : store.load(account.username);
+}
+
 // `store` comes from createPostgresStore in server/store.mjs. `accounts` is the STAFF_ACCOUNTS text.
 // `ip` is the visitor's address as the host reports it; wrong tries are counted per address.
-export async function handleApi(request, { store, accounts: accountsText, ip = 'unknown' }, now = Date.now()) {
+// `paints` are the paints a new account starts with.
+export async function handleApi(request, { store, accounts: accountsText, ip = 'unknown', paints = DEFAULT_PAINTS }, now = Date.now()) {
   if (!store || !accountsText) {
     return json(500, { error: 'The online records are not set up yet. Add the DATABASE_URL and STAFF_ACCOUNTS secrets in Cloudflare.' });
   }
@@ -171,7 +185,7 @@ export async function handleApi(request, { store, accounts: accountsText, ip = '
     if (request.method === 'GET') {
       const after = url.searchParams.get('after');
       if (after !== null && String(await store.revision(account.username)) === after) return empty(204);
-      return json(200, { ...await store.load(account.username), account: publicAccount(account) });
+      return json(200, { ...await recordsFor(store, account, paints, now), account: publicAccount(account) });
     }
     if (request.method === 'PUT') return await saveRecords(request, store, account, now);
     return json(405, { error: 'Not allowed.' });

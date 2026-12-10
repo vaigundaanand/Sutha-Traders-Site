@@ -11,7 +11,7 @@ const ACCOUNTS = [
 ];
 
 function setup(store = createPgliteStore()) {
-  const env = { store, accounts: JSON.stringify(ACCOUNTS) };
+  const env = { store, accounts: JSON.stringify(ACCOUNTS), paints: [] };
   function browser() {
     let cookie = '';
     return async function call(method, path, body, { now, ip = '203.0.113.7', type = 'application/json' } = {}) {
@@ -161,4 +161,50 @@ test('records saved before accounts existed move to the first account only', asy
   await naz('POST', '/api/login', { username: 'naz', password: 'naz-test-pass' });
   assert.deepEqual((await sutha('GET', '/api/data')).body.state, legacy);
   assert.equal((await naz('GET', '/api/data')).body.state, null);
+});
+
+test('a new account starts once with the default paints, each account with its own copy', async () => {
+  const { env, browser } = setup();
+  env.paints = [['SILK GLAMOR', 50], ['LONG LIFE 10+2', 50], ['BISON', 20]];
+  const naz = browser();
+  const sat = browser();
+  await naz('POST', '/api/login', { username: 'naz', password: 'naz-test-pass' });
+  await sat('POST', '/api/login', { username: 'sat', password: 'sat-test-pass' });
+
+  const first = (await naz('GET', '/api/data')).body;
+  assert.equal(first.revision, 1);
+  assert.deepEqual(first.state.products.map((paint) => [paint.name, paint.rate / 100, paint.archived]),
+    [['SILK GLAMOR', 50, false], ['LONG LIFE 10+2', 50, false], ['BISON', 20, false]]);
+
+  // Editing afterwards never brings the defaults back, and other accounts are unaffected.
+  const edited = structuredClone(first.state);
+  edited.products = edited.products.filter((paint) => paint.name !== 'BISON');
+  edited.revision = 2;
+  assert.equal((await naz('PUT', '/api/data', { baseRevision: 1, state: edited })).status, 200);
+  assert.equal((await naz('GET', '/api/data')).body.state.products.length, 2);
+
+  const satPaints = (await sat('GET', '/api/data')).body.state.products;
+  assert.equal(satPaints.length, 3);
+  assert.notEqual(satPaints[0].id, first.state.products[0].id);
+});
+
+test('records saved before accounts existed are kept as they are, without default paints', async () => {
+  const store = createPgliteStore();
+  const legacy = withProduct(4, 'Old Shared Paint');
+  await store.db.query('CREATE TABLE portal_data (id integer PRIMARY KEY CHECK (id = 1), revision integer NOT NULL, data text, updated_at timestamptz NOT NULL DEFAULT now())');
+  await store.db.query('INSERT INTO portal_data (id, revision, data) VALUES (1, 4, $1)', [JSON.stringify(legacy)]);
+  const { env, browser } = setup(store);
+  env.paints = [['SILK GLAMOR', 50]];
+  const sutha = browser();
+  await sutha('POST', '/api/login', { username: 'sutha', password: 'sutha-test-pass' });
+  assert.deepEqual((await sutha('GET', '/api/data')).body.state, legacy);
+});
+
+test('the default paints match the shop list', async () => {
+  const { DEFAULT_PAINTS } = await import('./default-paints.mjs');
+  assert.equal(DEFAULT_PAINTS.length, 16);
+  assert.deepEqual(DEFAULT_PAINTS.map(([, points]) => points), [50, 50, 50, 50, 50, 30, 30, 30, 30, 30, 30, 30, 20, 20, 20, 20]);
+  const state = newState();
+  for (const [name, rate] of DEFAULT_PAINTS) saveProduct(state, { name, rate: String(rate) });
+  assert.equal(state.products.length, 16);
 });
