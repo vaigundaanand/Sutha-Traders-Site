@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sutha Traders · Rewards portal design options</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f2e9;
+    --white: #fffefa;
+    --green: #173b35;
+    --gold: #c7832b;
+    --text: #202b25;
+    --muted: #546259;
+    --edge: #dddcd0;
+    font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); }
+  h1, h2, h3, h4, p { margin: 0; }
+  a { color: inherit; text-underline-offset: .23em; }
+  :focus-visible { outline: 3px solid #a95e10; outline-offset: 4px; }
+  [hidden] { display: none !important; }
+  .wrap { width: min(1100px, calc(100% - 3rem)); margin-inline: auto; }
+  .masthead { padding: 24px 0; border-bottom: 1px solid var(--edge); }
+  .masthead .wrap, .section-heading, .ribbon, .mock-header, .line, .form-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .masthead strong { color: var(--green); }
+  .masthead a { font-size: .88rem; }
+  .hero { padding: clamp(40px, 8vw, 90px) 0 32px; }
+  h1 { font: 500 clamp(3rem, 7.5vw, 6.4rem)/.95 Georgia, serif; letter-spacing: -.067em; color: var(--green); }
+  .hero p { margin-top: 22px; max-width: 55ch; color: var(--muted); font-size: clamp(1rem, 2vw, 1.15rem); }
+  .option-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 27px 0 0; }
+  .option-links a { border: 1px solid var(--edge); border-radius: 100px; padding: 6px 14px; background: var(--white); text-decoration: none; font-size: .9rem; }
+  .option-links a:hover { background: #e4ebdc; }
+  .theme-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .theme-option {
+    display: grid; grid-template-columns: 95px minmax(0, 1fr); gap: 13px; align-items: center;
+    min-height: 96px; padding: 10px; border: 1px solid var(--edge); border-radius: 9px;
+    background: var(--white); text-decoration: none;
+  }
+  .theme-option img { object-fit: cover; width: 95px; height: 72px; border-radius: 5px; }
+  .theme-option strong, .theme-option small { display: block; }
+  .theme-option small { color: var(--muted); margin-top: 3px; }
+  .theme-option:hover strong { text-decoration: underline; }
+  .concept { padding: 34px 0; scroll-margin-top: 12px; }
+  .concept + .concept { border-top: 1px solid var(--edge); }
+  .section-heading { align-items: flex-start; margin-bottom: 18px; }
+  .section-heading h2, #logo h2 { color: var(--green); font: 500 clamp(1.9rem, 4vw, 2.85rem)/1.05 Georgia, serif; letter-spacing: -.04em; }
+  .section-heading p { color: var(--muted); margin-top: 8px; }
+  .recommendation { flex: none; color: var(--green); background: #dce9d5; border-radius: 100px; padding: 4px 12px; font-size: .8rem; }
+  .mock {
+    --accent: #234f42;
+    --surface: #ffffff;
+    --wash: #edf2ea;
+    --ink: #1d352a;
+    --rule: #dce4d9;
+    background: var(--wash);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: .9rem;
+  }
+  .mock h3 { font-size: 1.62rem; line-height: 1.12; letter-spacing: -.038em; }
+  .mock h4 { font-size: 1rem; }
+  .mock-header { padding: 14px 23px; background: var(--surface); border-bottom: 1px solid var(--rule); gap: 8px 22px; flex-wrap: wrap; }
+  .brand img { width: 78px; height: auto; display: block; }
+  .mock-nav { display: flex; flex-wrap: wrap; gap: 6px 15px; font-size: .8rem; }
+  .mock-nav strong { color: var(--accent); }
+  .content { padding: clamp(15px, 3vw, 30px); }
+  .stack { display: grid; gap: 14px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, .44fr); gap: 16px; align-items: start; }
+  .card { padding: 17px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); min-width: 0; }
+  .secondary { color: var(--ink); font-size: .8rem; opacity: .83; }
+  .cta { display: block; text-align: center; background: var(--accent); color: white; border-radius: 7px; padding: 9px 13px; font: inherit; font-weight: 700; border: 0; }
+  button.cta { cursor: pointer; width: 100%; }
+  button.cta:hover { filter: brightness(1.15); }
+  .bill { display: grid; gap: 8px; }
+  .bill .line { padding-block: 4px; }
+  .bill .total { border-top: 1px solid var(--rule); margin-top: 3px; padding-top: 12px; font-weight: 800; }
+  .number { font: 750 2.9rem/1 system-ui, sans-serif; letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: left; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--rule); }
+  th { font-size: .75rem; }
+  tbody th { font-size: .9rem; }
+  td:first-child, th:first-child { padding-left: 0; }
+  td:last-child, th:last-child { padding-right: 0; text-align: right; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  .qty { min-width: 54px; width: 72px; padding: 6px; border: 1px solid #9ca99c; border-radius: 5px; font: inherit; color: inherit; background: #fbfdf9; }
+  .field { padding: 8px 11px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+  .status { font-size: .82rem; }
+  .swatches { --accent: #51307e; --wash: #f5f1fb; --ink: #2f2144; --rule: #e7dbef; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .tile { padding: 7px 8px 11px; display: grid; gap: 5px; min-width: 0; border: 1px solid var(--rule); border-radius: 8px; background: white; }
+  .tile i { display: block; height: 36px; border-radius: 4px; background: var(--tint); border: 1px solid rgba(0,0,0,.08); }
+  .tile strong { line-height: 1.2; }
+  .swatches .bill { background: #fbf8ff; }
+  .ledger { --accent: #203b60; --wash: #eff2f7; --ink: #1a2d47; --rule: #d9e0ea; }
+  .ledger .mock-header { background: #1a2d47; color: white; border: 0; }
+  .ledger .mock-nav strong { color: white; }
+  .ledger .form-bar { align-items: start; flex-wrap: wrap; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters span { padding: 5px 10px; background: white; border: 1px solid var(--rule); border-radius: 5px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 100px; background: #e2ebf5; }
+  .pill.void { color: #7e3428; background: #f4e3dd; }
+  .profile { --accent: #8d3f27; --wash: #fcf1e7; --ink: #49271e; --rule: #ead6c8; }
+  .profile .painter { display: flex; align-items: center; gap: 12px; }
+  .initials { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border-radius: 50%; background: #f0d8ca; color: var(--accent); font-weight: 850; }
+  .profile .card .line + .line { border-top: 1px solid var(--rule); }
+  .profile .history-row { padding-block: 9px; }
+  .profile .balance { background: #fffbf4; }
+  .guide { --accent: #274b79; --ink: #263953; --wash: #f0f5fc; --rule: #d6e1ef; }
+  .guide .content { max-width: 700px; margin: auto; }
+  .stepper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .stepper li { padding: 7px 0; border-top: 3px solid #c7d6e8; }
+  .stepper li[aria-current] { font-weight: 800; border-color: var(--accent); }
+  #logo { padding: 40px 0; border-top: 1px solid var(--edge); scroll-margin-top: 12px; }
+  .identity { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 20px; }
+  .logo-tile { display: grid; place-items: center; background: var(--white); padding: 20px; border: 1px solid var(--edge); border-radius: 12px; }
+  .logo-tile img { display: block; width: 100%; max-width: 375px; height: auto; }
+  dl { margin: 0; }
+  dt { font-weight: 750; color: var(--green); }
+  dd { margin: 4px 0 14px; color: var(--muted); }
+  footer { border-top: 1px solid var(--edge); padding: 23px 0 40px; color: var(--muted); font-size: .88rem; }
+  footer a { display: inline-block; margin: 4px 16px 0 0; }
+  @media (max-width: 660px) {
+    .wrap { width: calc(100% - 1.5rem); }
+    .theme-gallery { grid-template-columns: minmax(0, 1fr); }
+    .section-heading, .form-bar { align-items: flex-start; flex-wrap: wrap; }
+    .split, .identity { grid-template-columns: minmax(0, 1fr); }
+    .mock-header { padding-inline: 13px; }
+    .card { padding: 13px; }
+    .table-wrap table { min-width: 310px; }
+  }
+  @media (max-width: 400px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap"><strong>Sutha Traders</strong><a href="#themes">Portal themes</a><a href="#logo">Logo design</a></div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <h1 id="title">Rewards portal<br>design options</h1>
+    <p>Five ways to organise the shop’s daily work. The previews use sample painters, paint products, and rates.</p>
+    <nav class="option-links" aria-label="Design options">
+      <a href="#counter">Counter Desk</a><a href="#swatch">Swatch Shelf</a><a href="#ledger">Order Ledger</a><a href="#painter">Painter Profile</a><a href="#guided">Guided Checkout</a>
+    </nav>
+  </section>
+
+  <section class="concept" id="themes" aria-labelledby="themes-title">
+    <div class="section-heading"><h2 id="themes-title">Portal themes</h2></div>
+    <div class="theme-gallery">
+      <a class="theme-option" href="rewards-preview.html">
+        <img src="painter-colour-hero.jpg" alt="">
+        <span><strong>Navy &amp; Colour</strong><small>Selected theme with Material-style dropdowns and tables.</small></span>
+      </a>
+      <a class="theme-option" href="rewards-preview.html?theme=olive">
+        <img src="painter-hero.jpg" alt="">
+        <span><strong>Olive &amp; Cream</strong><small>Muted olive, warm cream, and an editorial painter photo.</small></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="concept" id="counter" aria-labelledby="counter-title">
+    <div class="section-heading">
+      <div><h2 id="counter-title">Counter Desk</h2><p>One screen keeps the painter, paint quantities, and points total in view. Try changing the litres.</p></div>
+      <span class="recommendation">Recommended</span>
+    </div>
+    <div class="mock">
+      <div class="mock-header"><span class="brand"><img src="sudha-traders-logo.png" alt="Sudha Traders"></span><div class="mock-nav"><strong>New Order</strong><span>Products</span><span>Painters</span><span>History</span><span>Backup</span></div></div>
+      <form class="content stack" id="demo">
+        <div class="form-bar"><h3>New order</h3><div class="field"><small>Painter</small> <strong>Ravi Kumar</strong></div></div>
+        <div class="split">
+          <div class="card table-wrap">
+            <table aria-label="Sample order items">
+              <thead><tr><th scope="col">Paint product</th><th scope="col">Litres</th><th scope="col">Pts/L</th><th scope="col">Points</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Premium interior</th><td><input class="qty" type="number" min="0" step="0.01" max="999" value="10" aria-label="Premium interior litres" data-rate="5"></td><td>5</td><td data-line-points>50</td></tr>
+                <tr><th scope="row">Economy emulsion</th><td><input class="qty" type="number" min="0" step="0.01" max="999" value="4" aria-label="Economy emulsion litres" data-rate="3"></td><td>3</td><td data-line-points>12</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card bill">
+            <span>Points earned</span><output class="number" id="earned" aria-live="polite">62</output>
+            <div class="line"><span>Previous total</span><strong>180</strong></div>
+            <div class="line total"><span>Updated total</span><output id="balance">242</output></div>
+            <button class="cta" type="submit">Preview WhatsApp draft</button>
+            <p class="status" id="message" role="status" hidden></p>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="concept" id="swatch" aria-labelledby="swatch-title">
+    <div class="section-heading"><div><h2 id="swatch-title">Swatch Shelf</h2><p>Colour swatches and clear rates make familiar products quick to recognise at the counter.</p></div></div>
+    <div class="mock swatches">
+      <div class="mock-header"><span class="brand"><img src="sudha-traders-logo.png" alt="Sudha Traders"></span><div class="mock-nav"><strong>New Order</strong><span>Products</span><span>Painters</span><span>History</span></div></div>
+      <div class="content stack">
+        <div class="form-bar"><h3>Choose paint</h3><div class="field">Search products</div></div>
+        <div class="split">
+          <div class="tiles">
+            <div class="tile"><i style="--tint:#e5d8c5"></i><strong>Premium interior</strong><span class="secondary">5 pts/L</span></div>
+            <div class="tile"><i style="--tint:#d6e2c5"></i><strong>Economy emulsion</strong><span class="secondary">3 pts/L</span></div>
+            <div class="tile"><i style="--tint:#bcd6d9"></i><strong>Exterior coat</strong><span class="secondary">4 pts/L</span></div>
+            <div class="tile"><i style="--tint:#eee9db"></i><strong>Wall primer</strong><span class="secondary">2 pts/L</span></div>
+            <div class="tile"><i style="--tint:#e3c2af"></i><strong>Enamel</strong><span class="secondary">4 pts/L</span></div>
+            <div class="tile"><i style="--tint:#ddcde9"></i><strong>Waterproof coat</strong><span class="secondary">5 pts/L</span></div>
+          </div>
+          <div class="card bill">
+            <h4>Ravi Kumar’s order</h4>
+            <div class="line"><span>Premium interior · 10 L</span><strong>50</strong></div>
+            <div class="line"><span>Economy emulsion · 4 L</span><strong>12</strong></div>
+            <div class="line total"><span>Points earned</span><strong>62</strong></div><span class="cta">Save order</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" id="ledger" aria-labelledby="ledger-title">
+    <div class="section-heading"><div><h2 id="ledger-title">Order Ledger</h2><p>A compact register puts dates, earned points, and order corrections front and centre.</p></div></div>
+    <div class="mock ledger">
+      <div class="mock-header"><span class="brand"><img src="sudha-traders-logo.png" alt="Sudha Traders"></span><div class="mock-nav"><span>Products</span><span>Painters</span><strong>History</strong><span>Backup</span></div></div>
+      <div class="content stack">
+        <div class="form-bar"><h3>Order history</h3><span class="cta">New order</span></div>
+        <div class="filters"><span>Search order or painter</span><span>All dates</span><span>All statuses</span></div>
+        <div class="card table-wrap">
+          <table aria-label="Sample order history">
+            <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Painter</th><th scope="col">Status</th><th scope="col">Points</th></tr></thead>
+            <tbody>
+              <tr><td>ST-041</td><td>10 Dec</td><td>Ravi Kumar</td><td><span class="pill">Saved</span></td><td>+62</td></tr>
+              <tr><td>ST-040</td><td>10 Dec</td><td>Selvam</td><td><span class="pill">Saved</span></td><td>+12.5</td></tr>
+              <tr><td>ST-039</td><td>09 Dec</td><td>Meena</td><td><span class="pill void">Voided</span></td><td>0</td></tr>
+              <tr><td>ST-038</td><td>08 Dec</td><td>Ravi Kumar</td><td><span class="pill">Saved</span></td><td>+60</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" id="painter" aria-labelledby="painter-title">
+    <div class="section-heading"><div><h2 id="painter-title">Painter Profile</h2><p>Start with the painter and put their balance, recent visits, and WhatsApp update together.</p></div></div>
+    <div class="mock profile">
+      <div class="mock-header"><span class="brand"><img src="sudha-traders-logo.png" alt="Sudha Traders"></span><div class="mock-nav"><span>New Order</span><span>Products</span><strong>Painters</strong><span>History</span></div></div>
+      <div class="content stack">
+        <div class="form-bar">
+          <div class="painter"><span class="initials" aria-hidden="true">RK</span><div><h3>Ravi Kumar</h3><p class="secondary">WhatsApp updates enabled</p></div></div>
+          <span class="cta">New order</span>
+        </div>
+        <div class="split">
+          <div class="card">
+            <h4>Recent orders</h4>
+            <div class="line history-row"><span><strong>10 Dec</strong> · ST-041</span><strong>+62 pts</strong></div>
+            <div class="line history-row"><span><strong>08 Dec</strong> · ST-038</span><strong>+60 pts</strong></div>
+            <div class="line history-row"><span><strong>02 Dec</strong> · ST-024</span><strong>+45 pts</strong></div>
+          </div>
+          <div class="card bill balance"><span>Current balance</span><strong class="number">242</strong><span>points</span><span class="cta">Open latest WhatsApp draft</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="concept" id="guided" aria-labelledby="guided-title">
+    <div class="section-heading"><div><h2 id="guided-title">Guided Checkout</h2><p>Three clear steps help occasional staff review an order before recording it.</p></div></div>
+    <div class="mock guide">
+      <div class="mock-header"><span class="brand"><img src="sudha-traders-logo.png" alt="Sudha Traders"></span><div class="mock-nav"><strong>New Order</strong><span>Products</span><span>Painters</span><span>History</span></div></div>
+      <div class="content stack">
+        <ol class="stepper"><li>1. Painter</li><li>2. Paint &amp; litres</li><li aria-current="step">3. Review</li></ol>
+        <h3>Review Ravi Kumar’s order</h3>
+        <div class="card bill">
+          <div class="line"><span>Premium interior · 10 L</span><strong>50 pts</strong></div>
+          <div class="line"><span>Economy emulsion · 4 L</span><strong>12 pts</strong></div>
+          <div class="line total"><span>Points earned</span><strong>62 pts</strong></div>
+        </div>
+        <div class="form-bar"><span>‹ Edit products</span><span class="cta">Save order</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="logo" aria-labelledby="logo-title">
+    <h2 id="logo-title">The Sudha Traders logo</h2>
+    <div class="identity">
+      <div class="logo-tile"><img src="sudha-traders-logo.png" alt="Sudha Traders. Colours for every home. A multicoloured paint splash forms the letter S."></div>
+      <div>
+        <dl>
+          <dt>The paint-shaped S</dt><dd>Ribbons of colour form the shop’s initial, connecting the name to the painter’s trade.</dd>
+          <dt>Colours for every home</dt><dd>The range of colours reinforces the tagline and suggests the variety of finishes a painter can create.</dd>
+        </dl>
+        <a href="sudha-traders-logo.png" download>Download logo PNG</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <strong>Design references</strong><br>
+    <a href="https://www.asianpaints.com/colour-catalogue.html">Asian Paints colour catalogue</a>
+    <a href="https://help.shopify.com/en/manual/sell-in-person/shopify-pos/customize-pos/smart-grid-management/edit">Shopify POS product tiles</a>
+    <a href="https://developer.squareup.com/docs/orders-api/how-it-works">Square order line items</a>
+  </div>
+</footer>
+<script>
+  const demo = document.querySelector('#demo');
+  const quantities = [...demo.querySelectorAll('.qty')];
+  const earned = demo.querySelector('#earned');
+  const balance = demo.querySelector('#balance');
+  const message = demo.querySelector('#message');
+  const format = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+  const previousBalance = 180;
+
+  function updateTotals() {
+    let earnedHundredths = 0;
+    for (const input of quantities) {
+      const quantity = input.validity.valid ? input.valueAsNumber || 0 : 0;
+      const lineHundredths = Math.round(quantity * 100) * Number(input.dataset.rate);
+      input.closest('tr').querySelector('[data-line-points]').textContent = format.format(lineHundredths / 100);
+      earnedHundredths += lineHundredths;
+    }
+    earned.value = format.format(earnedHundredths / 100);
+    balance.value = format.format(previousBalance + earnedHundredths / 100);
+  }
+
+  demo.addEventListener('input', () => {
+    updateTotals();
+    message.hidden = true;
+  });
+  demo.addEventListener('submit', (event) => {
+    event.preventDefault();
+    message.textContent = `Hi Ravi, you earned ${earned.value} reward points on your purchase at Sutha Traders. Your total is now ${balance.value} points. Thank you!`;
+    message.hidden = false;
+  });
+</script>
+</body>
+</html>

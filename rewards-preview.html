@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en" data-theme="colour">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painter Rewards · Sutha Traders</title>
+<script>
+  if (new URLSearchParams(window.location.search).get('theme') === 'olive') {
+    document.documentElement.dataset.theme = 'olive';
+  }
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --cream: #f4f0e5;
+    --paper: #fffdf7;
+    --ink: #25281e;
+    --muted: #515548;
+    --olive: #373d27;
+    --sage: #e2e6d8;
+    --teal: #11665b;
+    --rule: #d9d6c8;
+    --field-outline: #787e6e;
+    --table-head: #edf1e8;
+    --state-layer: #f3f6ee;
+    --menu-selected: #e2ebdf;
+    font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 26px; }
+  body { margin: 0; background: var(--cream); color: var(--ink); }
+  p, h1, h2, h3, dl, figure { margin: 0; }
+  a { color: inherit; text-underline-offset: .22em; }
+  img { display: block; width: 100%; }
+  a, button, select { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid #79511e; outline-offset: 4px; }
+  [hidden] { display: none !important; }
+  .wrap { width: min(1230px, calc(100% - clamp(32px, 7vw, 120px))); margin-inline: auto; }
+  .site-header { background: var(--paper); border-bottom: 1px solid var(--rule); }
+  .header-inner { min-height: 85px; display: flex; justify-content: space-between; align-items: center; gap: 15px 30px; padding-block: 7px; }
+  .logo { display: block; flex: none; width: 75px; }
+  .site-nav { display: flex; gap: clamp(12px, 3vw, 32px); align-items: center; flex-wrap: wrap; }
+  .site-nav a { font-size: .9rem; font-weight: 650; text-decoration: none; }
+  .site-nav a:hover, .secondary:hover { text-decoration: underline; }
+  .button {
+    background: var(--teal);
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    gap: 9px;
+    padding: 9px 15px;
+    border: 1px solid var(--teal);
+    border-radius: 5px;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.22;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button:hover { background: #0a5046; border-color: #0a5046; }
+  .button.outline { background: transparent; color: var(--teal); border-color: #9eac9f; }
+  .button.outline:hover { background: #eef3e9; }
+  .hero { padding-block: 30px 0; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; min-height: clamp(335px, 34vw, 460px); }
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--olive);
+    color: var(--paper);
+    padding: clamp(28px, 5vw, 72px);
+  }
+  h1 { font-size: clamp(3.15rem, 6.25vw, 6.25rem); line-height: .96; letter-spacing: -.075em; font-weight: 750; }
+  .hero-copy p { color: #edeede; max-width: 31ch; margin-top: 23px; font-size: clamp(1rem, 1.45vw, 1.13rem); }
+  .hero-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 26px; }
+  .hero-links .button { background: #c9e2d3; color: #163a31; border-color: #c9e2d3; }
+  .hero-links .button:hover { background: #dfefe5; }
+  .secondary { font-size: .9rem; font-weight: 650; }
+  .hero-photo { position: relative; min-height: 290px; background: #aba78e; }
+  .hero-photo img { position: absolute; height: 100%; inset: 0; object-fit: cover; object-position: 50% 12%; }
+  .workspace, .records { padding-top: clamp(38px, 5vw, 72px); }
+  .section-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 17px; }
+  h2 { font-size: clamp(1.9rem, 4vw, 2.85rem); font-weight: 725; line-height: 1.08; letter-spacing: -.05em; }
+  .quiet { color: var(--muted); font-size: .88rem; }
+  .order-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, .46fr); gap: 15px; align-items: start; }
+  .card { background: var(--paper); padding: clamp(14px, 2.2vw, 24px); border: 1px solid var(--rule); border-radius: 7px; }
+  .fields { display: grid; grid-template-columns: 1fr .65fr; gap: 12px; }
+  .outlined-field { display: block; position: relative; min-width: 0; }
+  .field-label {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline-start: 11px;
+    transform: translateY(-50%);
+    padding: 0 4px;
+    background: var(--paper);
+    color: var(--muted);
+    font-size: .75rem;
+    font-weight: 550;
+    pointer-events: none;
+  }
+  .outlined-field:focus-within .field-label { color: var(--teal); }
+  .select-wrap { display: block; position: relative; }
+  .select-wrap::after {
+    position: absolute;
+    content: "";
+    inset-inline-end: 14px;
+    inset-block-start: 50%;
+    width: 0;
+    height: 0;
+    border: 5px solid transparent;
+    border-block-start-color: var(--muted);
+    border-block-end: 0;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  input, .material-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--field-outline);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+  .outlined-field input, .outlined-field .material-select { min-height: 56px; }
+  .material-select { appearance: none; padding-inline-end: 34px; cursor: pointer; }
+  .material-select:hover, input:hover { border-color: var(--ink); }
+  .material-select:focus, input:focus { outline: 2px solid var(--teal); outline-offset: -2px; }
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    .material-select, .material-select::picker(select) { appearance: base-select; }
+    .material-select::picker-icon { display: none; }
+    .material-select::picker(select) {
+      margin-block-start: 4px;
+      padding: 4px 0;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 3px 12px #1b24413b;
+    }
+    .material-select option { min-height: 48px; padding: 10px 16px; }
+    .material-select option:checked { background: var(--menu-selected); }
+    .material-select option:hover, .material-select option:focus-visible { background: var(--state-layer); }
+  }
+  .products-table { margin-block: 18px 14px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: start; font-variant-numeric: tabular-nums; }
+  .products-table table { min-width: 475px; }
+  th, td { height: 52px; border-bottom: 1px solid var(--rule); padding: 6px 16px; font-size: .875rem; }
+  thead th { height: 56px; background: var(--table-head); font-weight: 700; }
+  tbody th { font-weight: 600; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  tbody tr:hover, tbody tr:focus-within { background: var(--state-layer); }
+  .litres-cell { width: 108px; }
+  .litres-cell input { text-align: end; }
+  .numeric { text-align: end; white-space: nowrap; }
+  .row-action { text-align: center; }
+  .remove { padding: 4px 9px; min-height: 33px; color: var(--muted); font: inherit; font-size: 1.1rem; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+  .remove:hover { background: #eee9dd; }
+  .remove:disabled { opacity: .4; cursor: default; }
+  .summary { background: var(--sage); border-color: #d1d7c7; display: grid; gap: 12px; }
+  .summary h3 { font-size: .95rem; }
+  .amount { display: flex; align-items: baseline; gap: 8px; }
+  .amount output { font-size: clamp(2.55rem, 5vw, 4.1rem); font-weight: 750; letter-spacing: -.07em; line-height: .95; }
+  .summary dl { border-top: 1px solid #c3cbb9; padding-top: 8px; }
+  .summary dl div { display: flex; justify-content: space-between; align-items: baseline; padding-block: 4px; gap: 8px; font-size: .9rem; }
+  .summary dt, .summary dd { margin: 0; }
+  .summary dd { font-weight: 700; }
+  .draft { font-size: .88rem; padding: 10px 12px; background: var(--paper); border-left: 3px solid var(--teal); }
+  .records table { min-width: 350px; }
+  .catalogue { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .catalogue .records table { min-width: 250px; }
+  .footer { border-top: 1px solid var(--rule); margin-top: clamp(38px, 5vw, 72px); padding-block: 24px; color: var(--muted); font-size: .85rem; }
+  .footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .theme-shortcuts, .olive-theme-link { display: none; }
+
+  [data-theme="colour"] {
+    --cream: #edf2fa;
+    --paper: #fff;
+    --ink: #1c2542;
+    --muted: #4c5974;
+    --olive: #171f3e;
+    --sage: #e7edfc;
+    --teal: #263968;
+    --rule: #d5dff2;
+    --field-outline: #747f99;
+    --table-head: #eaf0fd;
+    --state-layer: #f2f5fd;
+    --menu-selected: #e1e9ff;
+  }
+  [data-theme="colour"] :focus-visible { outline-color: #ba542a; }
+  [data-theme="colour"] .site-header { background: var(--olive); color: white; border-color: #3b4971; }
+  [data-theme="colour"] .logo img { border-radius: 7px; }
+  [data-theme="colour"] .hero-grid {
+    grid-template-columns: 1.14fr 1fr;
+    grid-template-areas: "photo copy";
+    border-radius: 15px;
+    overflow: hidden;
+  }
+  [data-theme="colour"] .hero-copy { grid-area: copy; padding: clamp(24px, 4.6vw, 64px); }
+  [data-theme="colour"] .hero-copy p { color: #e1e9ff; }
+  [data-theme="colour"] .hero-photo { grid-area: photo; background: #224b98; }
+  [data-theme="colour"] .hero-photo img { object-position: 44% 50%; }
+  [data-theme="colour"] .hero-links .button,
+  [data-theme="colour"] .site-nav .button {
+    color: #212943;
+    background: #ff9d72;
+    border-color: #ff9d72;
+  }
+  [data-theme="colour"] .hero-links .button:hover,
+  [data-theme="colour"] .site-nav .button:hover {
+    color: #212943;
+    background: #ffb196;
+    border-color: #ffb196;
+  }
+  [data-theme="colour"] .button:hover { background: #354a82; border-color: #354a82; }
+  [data-theme="colour"] .button.outline:hover { color: white; }
+  [data-theme="colour"] .summary, [data-theme="colour"] .summary dl { border-color: #c7d4f0; }
+  [data-theme="colour"] .theme-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+    margin-top: 15px;
+  }
+  [data-theme="colour"] .theme-shortcuts a {
+    background: var(--tile-bg);
+    border: 1px solid var(--tile-line);
+    border-radius: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 4px 10px;
+    padding: 14px clamp(12px, 2vw, 22px);
+    text-decoration: none;
+  }
+  [data-theme="colour"] .theme-shortcuts a:hover strong { text-decoration: underline; }
+  [data-theme="colour"] .theme-shortcuts small { grid-column: 1 / -1; color: var(--muted); }
+  [data-theme="colour"] .colour-theme-link { display: none; }
+  [data-theme="colour"] .olive-theme-link { display: inline; }
+  @media (max-width: 740px) {
+    .hero-grid, .order-grid, .catalogue { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="colour"] .hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "photo"; }
+    [data-theme="colour"] .theme-shortcuts { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    .hero-photo { min-height: min(72vw, 340px); }
+    .site-nav { gap: 7px 13px; justify-content: flex-end; }
+    .site-nav a { font-size: .82rem; }
+    .site-nav .button { min-height: 35px; }
+    .logo { width: 63px; }
+  }
+  @media (max-width: 375px) {
+    .fields { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="#top"><img src="sudha-traders-logo.png" alt="Sudha Traders home" width="944" height="870"></a>
+    <nav class="site-nav" aria-label="Portal">
+      <a href="#products">Products</a>
+      <a href="#painters">Painters</a>
+      <a href="#history">History</a>
+      <a class="button" href="#new-order">New order <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1 id="title">Painter<br>rewards.</h1>
+        <p>Record paint purchases, calculate points by the litre, and share the latest balance with your painters.</p>
+        <div class="hero-links"><a class="button" href="#new-order">Record a purchase <span aria-hidden="true">↘</span></a><a class="secondary" href="#history">View history</a></div>
+      </div>
+      <figure class="hero-photo">
+        <!--
+          ImageGen prompt: Use case: photorealistic-natural. Asset type: original half-width website hero photograph for a South Indian paint shop's painter rewards portal. A candid editorial photograph of a working South Indian house painter in a dusty off-white cotton work shirt with sleeves rolled, seen from a slightly low side angle, rolling rich muted olive paint on a plaster wall. His roller is in contact with the wall near the upper right. The painter and hand are within the central 65% of the frame for cropping. Include subtle plaster texture, a partly painted olive area, a warm patch of cream plaster, a low unbranded metal paint tray and a hint of sunlit terracotta flooring along the bottom if natural. Real Tamil Nadu residential interior with a simple dark timber window frame and warm late afternoon side light. Earthy, unglamorous understated architecture magazine photography, tactile surfaces, believable posture and natural skin tones. Vertical composition around 4:5, moderately wide camera distance. No text, lettering, logos, graphics, UI, collage, watermarks or staged portraits. The photo fills the whole image. Original composition.
+          Navy & Colour ImageGen prompt: Use case: photorealistic-natural. Asset type: original editorial photograph for the navy-and-orange theme option of a South Indian paint retailer's painter rewards portal. Show a South Indian professional painter using a clean roller to apply a generous band of vivid cobalt-blue paint to an eggshell plaster wall, as part of a real home renovation. The painter wears an off-white work shirt and has naturally paint-marked hands. A second work tool or a small unbranded paint tray can be visible. Broad horizontal composition 3:2. Place the painter on the left third in profile and their working hand and roller towards the center, with cobalt plaster extending clearly across the right. Eye-level natural candid photography, clear side sunlight and a touch of warmth, tactile cotton and plaster. Keep the face, hand and roller in the central height for cropping. No text, labels, logos, watermarks, screenshot, UI, collage or advertising graphic.
+        -->
+        <img id="hero-image" src="painter-colour-hero.jpg" alt="A painter rolls cobalt-blue paint onto a plaster wall.">
+      </figure>
+    </div>
+  </section>
+  <nav class="theme-shortcuts" aria-label="Portal shortcuts">
+    <a href="#products" style="--tile-bg:#dfeaff; --tile-line:#bdcff5"><strong>Products</strong><span aria-hidden="true">↗</span><small>Paints and points per litre</small></a>
+    <a href="#painters" style="--tile-bg:#dff1e5; --tile-line:#bddbc6"><strong>Painters</strong><span aria-hidden="true">↗</span><small>Painter balances</small></a>
+    <a href="#history" style="--tile-bg:#ffeadf; --tile-line:#f5cdb8"><strong>Order history</strong><span aria-hidden="true">↗</span><small>Previous purchases and points</small></a>
+  </nav>
+
+  <section class="workspace" id="new-order" aria-labelledby="order-title">
+    <div class="section-heading">
+      <h2 id="order-title">New order</h2>
+      <p class="quiet">Design preview · Sample data</p>
+    </div>
+    <form class="order-grid" id="order-form">
+      <div class="card">
+        <div class="fields">
+          <label class="outlined-field">
+            <span class="field-label">Painter</span>
+            <span class="select-wrap">
+              <select class="material-select" id="painter" required>
+                <option value="180" data-first-name="Ravi">Ravi Kumar</option>
+                <option value="65" data-first-name="Meena">Meena</option>
+              </select>
+            </span>
+          </label>
+          <label class="outlined-field">
+            <span class="field-label">Purchase date</span>
+            <input type="date" id="purchase-date" value="2026-12-10" required>
+          </label>
+        </div>
+        <div class="table-wrap products-table">
+          <table aria-label="Paint items in this order">
+            <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Pts/L</th><th class="numeric" scope="col">Points</th><th class="row-action" scope="col">Remove</th></tr></thead>
+            <tbody id="order-lines"></tbody>
+          </table>
+        </div>
+        <button class="button outline" type="button" id="add-line">+ Add product</button>
+      </div>
+      <aside class="card summary" aria-labelledby="summary-title">
+        <h3 id="summary-title">Points earned</h3>
+        <div class="amount"><output id="earned" aria-live="polite">62</output><span>pts</span></div>
+        <dl>
+          <div><dt>Previous balance</dt><dd><output id="previous">180</output></dd></div>
+          <div><dt>Updated balance</dt><dd><output id="updated">242</output></dd></div>
+        </dl>
+        <button class="button" type="submit">Preview WhatsApp draft</button>
+        <p class="draft" id="message" role="status" hidden></p>
+      </aside>
+    </form>
+  </section>
+
+  <section class="records" id="history" aria-labelledby="history-title">
+    <div class="section-heading"><h2 id="history-title">Order history</h2></div>
+    <div class="table-wrap">
+      <table aria-labelledby="history-title">
+        <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Painter</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Points</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">ST-041</th><td>08 Dec 2026</td><td>Ravi Kumar</td><td class="numeric">12 L</td><td class="numeric">60</td></tr>
+          <tr><th scope="row">ST-040</th><td>08 Dec 2026</td><td>Meena</td><td class="numeric">2.5 L</td><td class="numeric">12.5</td></tr>
+          <tr><th scope="row">ST-039</th><td>02 Dec 2026</td><td>Ravi Kumar</td><td class="numeric">9 L</td><td class="numeric">45</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="catalogue">
+    <section class="records" id="products" aria-labelledby="products-title">
+      <div class="section-heading"><h2 id="products-title">Products</h2></div>
+      <div class="table-wrap">
+        <table aria-labelledby="products-title">
+          <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Points per litre</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Premium interior</th><td class="numeric">5</td></tr>
+            <tr><th scope="row">Economy emulsion</th><td class="numeric">3</td></tr>
+            <tr><th scope="row">Exterior coat</th><td class="numeric">4</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="records" id="painters" aria-labelledby="painters-title">
+      <div class="section-heading"><h2 id="painters-title">Painters</h2></div>
+      <div class="table-wrap">
+        <table aria-labelledby="painters-title">
+          <thead><tr><th scope="col">Painter</th><th class="numeric" scope="col">Points balance</th></tr></thead>
+          <tbody><tr><th scope="row">Ravi Kumar</th><td class="numeric">180</td></tr><tr><th scope="row">Meena</th><td class="numeric">65</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer"><div class="wrap">
+  <a href="design-options.html">Compare design options</a>
+  <a class="colour-theme-link" href="rewards-preview.html">View Navy &amp; Colour theme</a>
+  <a class="olive-theme-link" href="rewards-preview.html?theme=olive">View Olive &amp; Cream theme</a>
+</div></footer>
+
+<template id="product-row">
+  <tr>
+    <td>
+      <span class="select-wrap">
+        <select class="product material-select" aria-label="Paint product">
+          <option value="5">Premium interior</option>
+          <option value="3">Economy emulsion</option>
+          <option value="4">Exterior coat</option>
+        </select>
+      </span>
+    </td>
+    <td class="litres-cell"><input class="litres" type="number" aria-label="Litres" min="0.01" max="999" step="0.01" required></td>
+    <td class="line-rate numeric"></td>
+    <td class="line-points numeric"></td>
+    <td class="row-action"><button class="remove" type="button" aria-label="Remove product" title="Remove product">×</button></td>
+  </tr>
+</template>
+<script>
+  if (document.documentElement.dataset.theme === 'olive') {
+    const heroImage = document.querySelector('#hero-image');
+    heroImage.src = 'painter-hero.jpg';
+    heroImage.alt = 'A painter rolls olive-green paint onto a plaster wall.';
+  }
+
+  const form = document.querySelector('#order-form');
+  const lines = document.querySelector('#order-lines');
+  const rowTemplate = document.querySelector('#product-row');
+  const painter = document.querySelector('#painter');
+  const purchaseDate = document.querySelector('#purchase-date');
+  const earned = document.querySelector('#earned');
+  const previous = document.querySelector('#previous');
+  const updated = document.querySelector('#updated');
+  const message = document.querySelector('#message');
+  const formatPoints = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+  const formatDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+  function updateOrder() {
+    let earnedHundredths = 0;
+    for (const row of lines.rows) {
+      const rate = Number(row.querySelector('.product').value);
+      const litres = row.querySelector('.litres');
+      const hundredthsOfLitre = litres.validity.valid ? Math.round(litres.valueAsNumber * 100) : 0;
+      const lineHundredths = rate * hundredthsOfLitre;
+      row.querySelector('.line-rate').textContent = formatPoints.format(rate);
+      row.querySelector('.line-points').textContent = formatPoints.format(lineHundredths / 100);
+      row.querySelector('.remove').disabled = lines.rows.length === 1;
+      earnedHundredths += lineHundredths;
+    }
+    const balance = Number(painter.value);
+    previous.value = formatPoints.format(balance);
+    earned.value = formatPoints.format(earnedHundredths / 100);
+    updated.value = formatPoints.format(balance + earnedHundredths / 100);
+    message.hidden = true;
+  }
+
+  function addRow(rate, litres) {
+    const row = rowTemplate.content.firstElementChild.cloneNode(true);
+    row.querySelector('.product').value = rate;
+    row.querySelector('.litres').value = litres;
+    lines.append(row);
+    return row;
+  }
+
+  document.querySelector('#add-line').addEventListener('click', () => {
+    const row = addRow('5', '');
+    updateOrder();
+    row.querySelector('.product').focus();
+  });
+
+  lines.addEventListener('click', (event) => {
+    const removeButton = event.target.closest('.remove');
+    if (removeButton && lines.rows.length > 1) {
+      removeButton.closest('tr').remove();
+      updateOrder();
+    }
+  });
+
+  form.addEventListener('input', updateOrder);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = painter.selectedOptions[0].dataset.firstName;
+    const date = formatDate.format(new Date(purchaseDate.value + 'T00:00:00Z'));
+    message.textContent = `Hi ${name}, you earned ${earned.value} reward points on your purchase at Sutha Traders on ${date}. Your total is now ${updated.value} points. Thank you!`;
+    message.hidden = false;
+  });
+
+  addRow('5', '10');
+  addRow('3', '4');
+  updateOrder();
+</script>
+</body>
+</html>

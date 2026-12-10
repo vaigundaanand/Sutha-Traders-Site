@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Record paint purchases and manage painter rewards at Sutha Traders.">
+  <title>Painter Rewards · Sutha Traders</title>
+  <link rel="stylesheet" href="portal.css">
+  <script type="module" src="portal.mjs"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header">
+    <a class="brand" href="#new-order" aria-label="Painter rewards home">
+      <img src="sudha-traders-logo.png" alt="Sudha Traders" width="944" height="870">
+      <span>Painter Rewards</span>
+    </a>
+    <nav aria-label="Portal">
+      <a href="#new-order" aria-current="page">New order</a>
+      <a href="#products">Products</a>
+      <a href="#painters">Painters</a>
+      <a href="#history">History</a>
+      <a href="#backup">Backup</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="startup-error" class="notice error" role="alert" hidden></div>
+  <noscript><p class="notice error">Enable JavaScript in your browser to use the rewards portal.</p></noscript>
+
+  <section class="page" id="new-order" aria-labelledby="order-title">
+    <div class="hero">
+      <img src="painter-colour-hero.jpg" alt="A painter rolls cobalt-blue paint onto a wall." width="1536" height="1024">
+      <div class="hero-copy">
+        <h1 id="order-title">New order</h1>
+        <p>Record a paint purchase and see the painter’s points update.</p>
+      </div>
+    </div>
+    <div class="notice" id="order-setup" hidden></div>
+    <form class="order-grid" id="order-form" hidden>
+      <div class="card">
+        <div class="fields">
+          <div class="outlined-field">
+            <label class="field-label" for="order-painter">Painter</label>
+            <span class="select-wrap"><select id="order-painter" name="painter" required></select></span>
+          </div>
+          <label class="outlined-field">
+            <span class="field-label">Purchase date</span>
+            <input name="date" type="date" required>
+          </label>
+        </div>
+        <div class="table-wrap order-lines">
+          <table aria-label="Paint items in this order">
+            <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Pts/L</th><th class="numeric" scope="col">Points</th><th class="action" scope="col">Remove</th></tr></thead>
+            <tbody id="order-lines"></tbody>
+          </table>
+        </div>
+        <button class="button outline" id="add-line" type="button">Add product</button>
+      </div>
+      <aside class="card summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Points earned</h2>
+        <p class="amount"><output id="order-points">0</output> <span>pts</span></p>
+        <dl>
+          <div><dt>Previous balance</dt><dd id="previous-balance">0</dd></div>
+          <div><dt>Updated balance</dt><dd id="updated-balance">0</dd></div>
+        </dl>
+        <button class="button primary" type="submit">Save order</button>
+        <p class="form-status" role="status" data-status></p>
+      </aside>
+    </form>
+    <div class="notice" role="status" id="order-saved" hidden></div>
+  </section>
+
+  <section class="page" id="products" aria-labelledby="products-title" hidden>
+    <div class="page-heading"><h1 id="products-title">Products</h1><p>Set the points awarded per litre for each paint product.</p></div>
+    <div class="management-grid">
+      <div class="stack">
+        <label class="outlined-field">
+          <span class="field-label">Search products</span>
+          <input id="product-search" type="search">
+        </label>
+        <div class="table-wrap">
+          <table aria-labelledby="products-title">
+            <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Pts/L</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody id="product-list"></tbody>
+          </table>
+        </div>
+      </div>
+      <form id="product-form" class="card stack">
+        <h2>Add product</h2>
+        <label class="outlined-field"><span class="field-label">Product name</span><input name="productName" required maxlength="80"></label>
+        <label class="outlined-field"><span class="field-label">Points per litre</span><input name="rate" type="number" min="0" max="9999.99" step="0.01" required></label>
+        <div class="actions"><button class="button primary" type="submit">Add product</button><button class="button text" type="button" data-cancel hidden>Cancel edit</button></div>
+        <p class="form-status" role="status" data-status></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="page" id="painters" aria-labelledby="painters-title" hidden>
+    <div class="page-heading"><h1 id="painters-title">Painters</h1><p>Manage phone numbers and view each painter’s points balance.</p></div>
+    <div class="management-grid">
+      <div class="stack">
+        <label class="outlined-field">
+          <span class="field-label">Search by name or phone</span>
+          <input id="painter-search" type="search">
+        </label>
+        <div class="table-wrap">
+          <table aria-labelledby="painters-title">
+            <thead><tr><th scope="col">Painter</th><th scope="col">Phone</th><th class="numeric" scope="col">Points</th><th scope="col">Actions</th></tr></thead>
+            <tbody id="painter-list"></tbody>
+          </table>
+        </div>
+      </div>
+      <form id="painter-form" class="card stack">
+        <h2>Add painter</h2>
+        <label class="outlined-field"><span class="field-label">Painter name</span><input name="painterName" required maxlength="80"></label>
+        <label class="outlined-field"><span class="field-label">Phone number</span><input name="phone" type="tel" required maxlength="25" aria-describedby="phone-help"></label>
+        <p class="field-help" id="phone-help">Use a 10-digit Indian mobile number or include the country code.</p>
+        <label class="check"><input name="whatsapp" type="checkbox"> Painter wants WhatsApp updates</label>
+        <div class="actions"><button class="button primary" type="submit">Add painter</button><button class="button text" type="button" data-cancel hidden>Cancel edit</button></div>
+        <p class="form-status" role="status" data-status></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="page" id="history" aria-labelledby="history-title" hidden>
+    <div class="page-heading"><h1 id="history-title">Order history</h1><p>Find saved purchases and review the rates used on each order.</p></div>
+    <form id="history-filter" class="filters" aria-label="Filter order history">
+      <label class="outlined-field"><span class="field-label">Search by order or painter</span><input name="query" type="search"></label>
+      <div class="outlined-field"><label class="field-label" for="history-painter">Filter by painter</label><span class="select-wrap"><select id="history-painter" name="selectedPainter"></select></span></div>
+      <label class="outlined-field"><span class="field-label">From date</span><input name="from" type="date"></label>
+      <label class="outlined-field"><span class="field-label">To date</span><input name="to" type="date"></label>
+      <button class="button outline" type="reset">Clear filters</button>
+    </form>
+    <p id="history-results" class="field-help history-results" role="status"></p>
+    <div class="table-wrap">
+      <table aria-labelledby="history-title">
+        <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Painter</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Points</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
+        <tbody id="history-list"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="page" id="backup" aria-labelledby="backup-title" hidden>
+    <div class="page-heading"><h1 id="backup-title">Backup &amp; restore</h1><p>Keep a backup off the shop computer so records can be recovered.</p></div>
+    <div class="backup-grid">
+      <div class="card stack">
+        <h2>Download backup</h2>
+        <p id="record-count"></p>
+        <button class="button primary" id="download-backup" type="button">Download JSON backup</button>
+        <p role="status" class="form-status" id="backup-status"></p>
+      </div>
+      <form class="card stack" id="restore-form">
+        <h2>Restore backup</h2>
+        <p>Restoring replaces the records in this browser with the contents of the backup.</p>
+        <label class="file-field">Backup file <input name="file" type="file" accept=".json,application/json" required></label>
+        <p class="form-status" role="status" data-status></p>
+        <div class="notice stack" id="restore-review" hidden>
+          <p id="restore-count"></p>
+          <label class="check"><input name="confirm" type="checkbox" required> Replace the current records with this backup</label>
+          <button class="button primary" type="submit">Restore records</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<dialog id="order-dialog" aria-labelledby="detail-title">
+  <div class="dialog-head">
+    <div><h2 id="detail-title"></h2><p id="detail-subtitle" class="field-help"></p></div>
+    <form method="dialog"><button class="button text" autofocus>Close</button></form>
+  </div>
+  <p class="notice" id="void-details" hidden></p>
+  <div class="table-wrap">
+    <table aria-label="Saved paint items">
+      <thead><tr><th scope="col">Paint product</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Pts/L</th><th class="numeric" scope="col">Points</th></tr></thead>
+      <tbody id="detail-lines"></tbody>
+    </table>
+  </div>
+  <p id="detail-total" class="detail-total"></p>
+  <div id="detail-whatsapp" class="stack" hidden>
+    <p id="whatsapp-message" class="draft"></p>
+    <a id="whatsapp-link" class="button primary" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+  </div>
+  <details id="void-controls">
+    <summary>Void order</summary>
+    <form id="void-form" class="stack">
+      <label class="outlined-field"><span class="field-label">Reason for voiding</span><input name="reason" maxlength="240" required></label>
+      <button class="button danger" type="submit">Confirm void</button>
+      <p class="form-status" role="status" data-status></p>
+    </form>
+  </details>
+</dialog>
+
+<template id="line-template">
+  <tr>
+    <td><span class="select-wrap"><select data-product required aria-label="Paint product"></select></span></td>
+    <td class="numeric litres"><input data-litres type="number" min="0.01" max="9999.99" step="0.01" required aria-label="Litres"></td>
+    <td class="numeric" data-rate></td>
+    <td class="numeric" data-points></td>
+    <td class="action"><button class="remove" data-remove type="button" aria-label="Remove product">×</button></td>
+  </tr>
+</template>
+</body>
+</html>
