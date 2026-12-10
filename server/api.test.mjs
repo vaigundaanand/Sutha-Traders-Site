@@ -6,7 +6,7 @@ import { newState, saveProduct } from '../rewards.mjs';
 
 const ACCOUNTS = [
   { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', theme: 'navy', password: 'sutha-test-pass' },
-  { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', theme: 'teal', password: 'naz-test-pass' },
+  { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', location: ' Nazareth ', theme: 'teal', password: 'naz-test-pass' },
   { username: 'sat', name: 'SAT', shop: 'KOLOR N SHINE', password: 'sat-test-pass' },
 ];
 
@@ -52,7 +52,7 @@ test('explains missing or broken account settings without showing passwords', as
   assert.doesNotMatch((await broken.json()).error, /secret-value-x/);
 
   const [, , sat] = parseAccounts(JSON.stringify(ACCOUNTS));
-  assert.deepEqual({ ...sat, password: undefined }, { username: 'sat', name: 'SAT', shop: 'KOLOR N SHINE', theme: 'plum', password: undefined });
+  assert.deepEqual({ ...sat, password: undefined }, { username: 'sat', name: 'SAT', shop: 'KOLOR N SHINE', location: '', theme: 'plum', password: undefined });
 });
 
 test('each account signs in with its own name and password', async () => {
@@ -66,7 +66,7 @@ test('each account signs in with its own name and password', async () => {
   assert.equal(signedIn.status, 204);
   assert.match(signedIn.setCookie, /HttpOnly; Secure; SameSite=Strict/);
   assert.deepEqual((await call('GET', '/api/data')).body, {
-    revision: 0, state: null, account: { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', theme: 'teal' },
+    revision: 0, state: null, account: { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', location: 'Nazareth', theme: 'teal' },
   });
 
   assert.equal((await call('POST', '/api/logout', {})).status, 204);

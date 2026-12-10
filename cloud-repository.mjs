@@ -50,7 +50,7 @@ export function createCloudRepository({ fetch: send, locks }) {
 
   return {
     read: () => current,
-    // The signed-in account: { username, name, shop, theme }.
+    // The signed-in account: { username, name, shop, location, theme }.
     account: () => account,
     snapshot: () => JSON.stringify(current),
 

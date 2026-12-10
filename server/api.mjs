@@ -68,7 +68,9 @@ async function signedInAccount(request, accounts, key, now) {
   return sameBytes(encoder.encode(token), encoder.encode(expected)) ? account : null;
 }
 
-// STAFF_ACCOUNTS is a JSON list: [{"username":"sutha","name":"Sutha","shop":"Sutha Traders","theme":"navy","password":"…"}, …].
+// STAFF_ACCOUNTS is a JSON list:
+// [{"username":"sutha","name":"Sutha","shop":"Sutha Traders","location":"Udangudi","theme":"navy","password":"…"}, …].
+// name, shop, location, and theme are optional.
 // Returns the accounts, or a message naming the problem (never a password).
 export function parseAccounts(text) {
   let list;
@@ -87,13 +89,14 @@ export function parseAccounts(text) {
     if (typeof entry.password !== 'string' || entry.password.length < MIN_PASSWORD) return `${where} (${username}) needs a password of at least ${MIN_PASSWORD} characters.`;
     const name = typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : username;
     const shop = typeof entry.shop === 'string' && entry.shop.trim() ? entry.shop.trim() : 'Sutha Traders';
+    const location = typeof entry.location === 'string' ? entry.location.trim().slice(0, 40) : '';
     const theme = THEMES.includes(entry.theme) ? entry.theme : THEMES[index % THEMES.length];
-    accounts.push({ username, name, shop, theme, password: entry.password });
+    accounts.push({ username, name, shop, location, theme, password: entry.password });
   }
   return accounts;
 }
 
-const publicAccount = ({ username, name, shop, theme }) => ({ username, name, shop, theme });
+const publicAccount = ({ username, name, shop, location, theme }) => ({ username, name, shop, location, theme });
 
 // Only JSON bodies are read. A form on another website cannot send one, which blocks cross-site requests.
 async function readJson(request) {

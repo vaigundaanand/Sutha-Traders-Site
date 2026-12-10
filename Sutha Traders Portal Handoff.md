@@ -89,10 +89,10 @@ Each account's records are one JSON document (the backup format) in its row of t
 ### Running it
 
 - Pushing to `main` redeploys automatically. Secrets stay in Cloudflare.
-- `STAFF_ACCOUNTS` is one line of JSON listing the accounts. Usernames ignore capital letters; passwords need 8+ characters (12+ recommended, not used anywhere else). `theme` is `navy`, `teal`, or `plum`. The first account receives any records from before accounts existed. A mistake in it shows a message naming the problem instead of the sign-in screen.
+- `STAFF_ACCOUNTS` is one line of JSON listing the accounts. Usernames ignore capital letters; passwords need 8+ characters (12+ recommended, not used anywhere else). `theme` is `navy`, `teal`, or `plum`. `location` (optional) shows under the shop name in the header and in the browser tab title. The first account receives any records from before accounts existed. A mistake in it shows a message naming the problem instead of the sign-in screen.
 
   ```json
-  [{"username":"sutha","name":"Sutha","shop":"Sutha Traders","theme":"navy","password":"…"},{"username":"naz","name":"NAZ","shop":"KOLOR N SHINE","theme":"teal","password":"…"},{"username":"sat","name":"SAT","shop":"KOLOR N SHINE","theme":"plum","password":"…"}]
+  [{"username":"sutha","name":"Sutha","shop":"Sutha Traders","location":"Udangudi","theme":"navy","password":"…"},{"username":"naz","name":"NAZ","shop":"KOLOR N SHINE","location":"Nazareth","theme":"teal","password":"…"},{"username":"sat","name":"SAT","shop":"KOLOR N SHINE","location":"Sathankulam","theme":"plum","password":"…"}]
   ```
 
 - Changing one account's password in `STAFF_ACCOUNTS` signs out only that account. Removing an account blocks its sign-in; its records stay in Neon.

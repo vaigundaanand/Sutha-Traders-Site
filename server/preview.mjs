@@ -11,9 +11,9 @@ import { createPgliteStore } from './pglite-store.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = Number(process.env.PORT || 8790);
 const accounts = process.env.STAFF_ACCOUNTS || JSON.stringify([
-  { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', theme: 'navy', password: 'preview-password' },
-  { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', theme: 'teal', password: 'preview-password' },
-  { username: 'sat', name: 'SAT', shop: 'KOLOR N SHINE', theme: 'plum', password: 'preview-password' },
+  { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', location: 'Udangudi', theme: 'navy', password: 'preview-password' },
+  { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', location: 'Nazareth', theme: 'teal', password: 'preview-password' },
+  { username: 'sat', name: 'SAT', shop: 'KOLOR N SHINE', location: 'Sathankulam', theme: 'plum', password: 'preview-password' },
 ]);
 const store = createPgliteStore(join(root, '.preview-data'));
 const types = {

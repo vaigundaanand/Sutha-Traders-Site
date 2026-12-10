@@ -890,11 +890,14 @@ function showAccount(account) {
   if (!account) return;
   shopName = account.shop;
   document.documentElement.dataset.theme = account.theme;
-  document.title = `Painter Rewards · ${account.shop}`;
+  const place = account.location ? `${account.shop}, ${account.location}` : account.shop;
+  document.title = `Painter Rewards · ${place}`;
   const ownLogo = account.shop.toLowerCase() === 'sutha traders';
   $('#brand-logo').hidden = !ownLogo;
   $('#shop-badge').hidden = ownLogo;
   $('#shop-badge').textContent = account.shop;
+  $('#shop-location').textContent = account.location || '';
+  $('#shop-location').hidden = !account.location;
   $('#account-label').textContent = `Signed in as ${account.name}`;
   $('#account-label').hidden = false;
 }

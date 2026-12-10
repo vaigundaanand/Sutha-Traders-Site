@@ -7,7 +7,7 @@ import { saveProduct, savePainter, createOrder, today } from './rewards.mjs';
 
 const PASSWORD = 'paint-shop-2026';
 const ACCOUNTS = JSON.stringify([
-  { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', theme: 'navy', password: PASSWORD },
+  { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', location: 'Udangudi', theme: 'navy', password: PASSWORD },
   { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', theme: 'teal', password: 'naz-test-pass' },
 ]);
 
@@ -113,7 +113,7 @@ test('restoring a backup replaces the shared records unless they changed meanwhi
 test('knows which account is signed in, and keeps accounts apart', async () => {
   const device = sharedServer();
   const sutha = await signedIn(device());
-  assert.deepEqual(sutha.account(), { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', theme: 'navy' });
+  assert.deepEqual(sutha.account(), { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', location: 'Udangudi', theme: 'navy' });
   await sutha.transact((draft) => saveProduct(draft, { name: 'Royale White', rate: '10' }));
 
   const naz = device().repository;

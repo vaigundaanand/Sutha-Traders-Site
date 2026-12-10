@@ -93,6 +93,8 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 .header { justify-content: space-between; min-height: 80px; gap: 12px 30px; padding-block: 8px; }
 .brand { flex: none; gap: 12px; text-decoration: none; font-weight: 750; }
 .brand img { width: 67px; height: auto; border-radius: 7px; }
+.shop-mark { display: grid; justify-items: center; gap: 3px; }
+.shop-location { color: var(--nav-text); font-size: .74rem; font-weight: 650; line-height: 1.1; letter-spacing: .02em; }
 .shop-badge {
   display: grid;
   place-items: center;
