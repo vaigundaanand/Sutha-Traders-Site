@@ -95,6 +95,16 @@ function emptyRow(list, columns, text) {
   list.append(row);
 }
 
+// Copies each column heading onto its cells, so stacked phone rows can show what each figure is.
+function labelCells(body) {
+  const headings = [...body.closest('table').tHead.rows[0].cells].map((heading) => heading.textContent);
+  for (const row of body.rows) {
+    [...row.cells].forEach((column, index) => {
+      if (column.tagName === 'TD' && !column.querySelector('button, a') && column.colSpan === 1) column.dataset.label = headings[index];
+    });
+  }
+}
+
 function status(container, message = '', isError = false) {
   const node = container.matches('[role="status"]') ? container : container.querySelector('[data-status]');
   node.textContent = message;
@@ -352,6 +362,7 @@ function renderBoard() {
     cell(row, formatLastPurchase(summary.lastPurchase, today()), { numeric: true });
     boardList.append(row);
   }
+  labelCells(boardList);
 }
 
 // Other pages
@@ -370,7 +381,7 @@ function renderProducts() {
     actions.append(action('Edit', 'edit', product.id), action(product.archived ? 'Show in orders' : 'Hide from orders', product.archived ? 'reactivate' : 'archive', product.id));
     cell(row).append(actions);
     productList.append(row);
-  }
+  }  labelCells(productList);
 }
 
 function renderPainters() {
@@ -393,7 +404,7 @@ function renderPainters() {
     actions.append(action('Edit', 'edit', painter.id), action('History', 'history', painter.id));
     cell(row).append(actions);
     painterList.append(row);
-  }
+  }  labelCells(painterList);
 }
 
 function renderHistory() {
@@ -425,7 +436,7 @@ function renderHistory() {
     cell(row).append(element('span', order.voided ? 'Cancelled' : 'Saved', order.voided ? 'badge inactive' : 'badge'));
     cell(row).append(action('View order', 'view', order.id));
     historyList.append(row);
-  }
+  }  labelCells(historyList);
 }
 
 function renderDetails(order) {
@@ -442,6 +453,7 @@ function renderDetails(order) {
     cell(row, formatPoints(item.points), { numeric: true });
     detailLines.append(row);
   }
+  labelCells(detailLines);
   $('#detail-total').textContent = `Points earned: ${formatPoints(order.points)}`;
   const voidDetails = $('#void-details');
   voidDetails.hidden = !order.voided;

@@ -218,8 +218,8 @@ details form { margin-top: 15px; }
 @media (max-width: 500px) {
   nav { gap: 3px; }
   nav a { padding-inline: 6px; font-size: .82rem; }
-  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "photo"; }
-  .hero img { max-height: 128px; }
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "photo"; min-height: 0; }
+  .hero img { display: none; }
   .filters { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -311,4 +311,35 @@ td.strong { font-weight: 750; }
 @media (max-width: 500px) {
   .painter-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chosen .button { margin-inline-start: 0; }
+}
+
+/* Phones: paint lines and wide tables become stacked rows */
+@media (max-width: 600px) {
+  .order-lines table, .stacked table { min-width: 0; }
+  .order-lines table, .order-lines tbody, .stacked table, .stacked tbody { display: block; }
+  .order-lines thead, .stacked thead { display: none; }
+  .order-lines tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name remove" "litres points";
+    gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--rule);
+  }
+  .order-lines tbody tr > *, .stacked tbody tr > * { height: auto; padding: 0; border: 0; }
+  .order-lines tr > :first-child { min-width: 0; grid-area: name; }
+  .order-lines .litres { grid-area: litres; width: auto; text-align: start; }
+  .order-lines .litres input { max-width: 130px; }
+  .order-lines .quick { justify-content: flex-start; }
+  .order-lines [data-points] { grid-area: points; align-self: start; padding-top: 10px; font-weight: 750; }
+  .order-lines [data-points]::after { content: " points"; font-weight: 500; color: var(--muted); }
+  .order-lines .action { grid-area: remove; }
+  .stacked tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px; padding: 11px 12px; border-bottom: 1px solid var(--rule);
+  }
+  .points-board .stacked tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stacked tbody th { grid-column: 1 / -1; display: flex; align-items: center; }
+  .stacked tbody td { text-align: start; white-space: normal; }
+  .stacked tbody td:not([data-label]) { grid-column: 1 / -1; }
+  .stacked tbody td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .75rem; font-weight: 500; }
+  .stacked .actions { flex-wrap: wrap; }
+  .painter-stats dd { font-size: 1rem; }
 }

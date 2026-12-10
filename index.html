@@ -124,7 +124,7 @@
         <h2 id="board-title">Painters’ points</h2>
         <a class="button text" href="#painters">See all painters</a>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap stacked">
         <table aria-labelledby="board-title">
           <thead><tr><th scope="col">Painter</th><th class="numeric" scope="col">This month</th><th class="numeric" scope="col">Total points</th><th class="numeric" scope="col">Last purchase</th></tr></thead>
           <tbody id="board-list"></tbody>
@@ -141,7 +141,7 @@
           <span class="field-label">Search paints</span>
           <input id="product-search" type="search">
         </label>
-        <div class="table-wrap">
+        <div class="table-wrap stacked">
           <table aria-labelledby="paints-title">
             <thead><tr><th scope="col">Paint</th><th class="numeric" scope="col">Points per litre</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
             <tbody id="product-list"></tbody>
@@ -166,7 +166,7 @@
           <span class="field-label">Search by name or phone</span>
           <input id="painter-search" type="search">
         </label>
-        <div class="table-wrap">
+        <div class="table-wrap stacked">
           <table aria-labelledby="painters-title">
             <thead><tr><th scope="col">Painter</th><th scope="col">Phone</th><th class="numeric" scope="col">This month</th><th class="numeric" scope="col">Total points</th><th class="numeric" scope="col">Last purchase</th><th scope="col">Actions</th></tr></thead>
             <tbody id="painter-list"></tbody>
@@ -195,7 +195,7 @@
       <button class="button outline" type="reset">Clear filters</button>
     </form>
     <p id="history-results" class="field-help history-results" role="status"></p>
-    <div class="table-wrap">
+    <div class="table-wrap stacked">
       <table aria-labelledby="history-title">
         <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Painter</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Points</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
         <tbody id="history-list"></tbody>
@@ -233,7 +233,7 @@
     <form method="dialog"><button class="button text" autofocus>Close</button></form>
   </div>
   <p class="notice" id="void-details" hidden></p>
-  <div class="table-wrap">
+  <div class="table-wrap stacked">
     <table aria-label="Saved paints">
       <thead><tr><th scope="col">Paint</th><th class="numeric" scope="col">Litres</th><th class="numeric" scope="col">Points per litre</th><th class="numeric" scope="col">Points</th></tr></thead>
       <tbody id="detail-lines"></tbody>
