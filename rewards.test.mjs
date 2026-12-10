@@ -65,6 +65,13 @@ test('a stale or archived product cannot be silently used to award points', asyn
   assert.equal(f.repository.read().orders.length, 0);
 });
 
+test('a purchase date in the future is rejected', async () => {
+  const f = await fixture();
+  const future = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  await assert.rejects(f.repository.transact((draft) => createOrder(draft, { ...purchase(f), date: future })), /today or earlier/);
+  assert.equal(f.repository.read().orders.length, 0);
+});
+
 test('retrying a saved order awards points once and voiding keeps its history', async () => {
   const f = await fixture();
   const { repository, painterId } = f;

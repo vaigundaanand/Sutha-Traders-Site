@@ -237,6 +237,7 @@ export function createOrder(data, { id, painterId, date, lines }) {
   const painter = data.painters.find((entry) => entry.id === painterId);
   check(validId(id) && painter, 'Choose a painter for the order.');
   check(validDate(date), 'Enter a valid purchase date.');
+  check(date <= today(), 'Enter a purchase date that is today or earlier.');
   check(lines.length > 0, 'Add at least one paint product.');
   const items = lines.map((line) => {
     const product = data.products.find((entry) => entry.id === line.productId);

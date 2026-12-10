@@ -133,11 +133,26 @@ function addOrderLine(productId) {
 
 function resetOrder({ afterSave = false } = {}) {
   orderId = window.crypto.randomUUID();
+  limitDateToToday();
   orderForm.elements.date.value = today();
   if (!afterSave) painterSelect.value = '';
   orderLines.replaceChildren();
   addOrderLine(availableProducts.length === 1 ? availableProducts[0].id : '');
   updateOrderSummary();
+}
+
+// Use the same parsing as saving, so the preview never shows points the save would reject.
+function litresForPreview(value) {
+  try {
+    return toHundredths(value, 'litres');
+  } catch {
+    return 0;
+  }
+}
+
+// Refreshed whenever the form is used, so a portal left open past midnight still allows the new day.
+function limitDateToToday() {
+  orderForm.elements.date.max = today();
 }
 
 function updateOrderSummary() {
@@ -146,7 +161,7 @@ function updateOrderSummary() {
   for (const row of orderLines.rows) {
     const product = productsById.get(row.querySelector('[data-product]').value);
     const litres = row.querySelector('[data-litres]');
-    const amount = litres.validity.valid ? Math.round(litres.valueAsNumber * 100) : 0;
+    const amount = litresForPreview(litres.value);
     const points = product ? amount * product.rate : 0;
     row.querySelector('[data-rate]').textContent = product ? formatQuantity(product.rate) : '—';
     row.querySelector('[data-points]').textContent = product ? formatPoints(points) : '—';
@@ -427,6 +442,7 @@ function bind() {
   filters.addEventListener('reset', () => queueMicrotask(renderHistory));
   filters.addEventListener('submit', (event) => event.preventDefault());
 
+  orderForm.addEventListener('focusin', limitDateToToday);
   orderForm.addEventListener('input', () => {
     orderSaved.hidden = true;
     status(orderForm);

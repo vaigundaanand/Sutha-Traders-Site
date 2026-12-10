@@ -22,5 +22,3 @@ with server:
     except KeyboardInterrupt:
         pass
 PY
-chmod +x 'Start Portal.command'
-zsh -n 'Start Portal.command'
