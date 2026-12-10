@@ -27,6 +27,7 @@
 
 <main class="wrap">
   <div id="startup-error" class="notice error" role="alert" hidden></div>
+  <p id="page-notice" class="notice success" role="status" hidden></p>
   <noscript><p class="notice error">Enable JavaScript in your browser to use the rewards portal.</p></noscript>
 
   <section class="page" id="new-order" aria-labelledby="order-title">
@@ -253,6 +254,27 @@
       <p class="form-status" role="status" data-status></p>
     </form>
   </details>
+  <div class="danger-zone">
+    <div>
+      <strong>Delete permanently</strong>
+      <p class="field-help">Removes this order from this computer completely. Use it for test or duplicate orders.</p>
+    </div>
+    <button class="button danger-outline" type="button" id="delete-order">Delete permanently</button>
+  </div>
+</dialog>
+
+<dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-title" aria-describedby="delete-message">
+  <div class="confirm-icon" aria-hidden="true">!</div>
+  <h2 id="delete-title"></h2>
+  <div id="delete-message" class="stack">
+    <p id="delete-effect"></p>
+    <p><strong>This can’t be undone.</strong> Backup files you already downloaded still contain the order.</p>
+  </div>
+  <p class="form-status" role="status" id="delete-status"></p>
+  <div class="confirm-actions">
+    <button class="button outline" type="button" id="keep-order" autofocus>Keep order</button>
+    <button class="button danger" type="button" id="confirm-delete">Delete permanently</button>
+  </div>
 </dialog>
 
 <template id="line-template">

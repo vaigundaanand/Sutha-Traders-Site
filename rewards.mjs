@@ -67,12 +67,22 @@ function validId(id) {
   return typeof id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(id);
 }
 
-function orderNumber(index) {
-  return `ST-${String(index + 1).padStart(5, '0')}`;
+function formatOrderNumber(value) {
+  return `ST-${String(value).padStart(5, '0')}`;
+}
+
+function orderNumberValue(number) {
+  const match = typeof number === 'string' ? /^ST-(\d{5,15})$/.exec(number) : null;
+  return match ? Number(match[1]) : NaN;
+}
+
+// The highest order number ever issued. Deleted orders keep their numbers retired.
+function lastOrderNumber(data) {
+  return data.orders.reduce((last, order) => Math.max(last, orderNumberValue(order.number)), data.lastOrderNumber ?? 0);
 }
 
 function newState() {
-  return { version: 1, revision: 0, products: [], painters: [], orders: [] };
+  return { version: 1, revision: 0, lastOrderNumber: 0, products: [], painters: [], orders: [] };
 }
 
 export function validateBackup(data) {
@@ -101,8 +111,11 @@ export function validateBackup(data) {
   }
   const orderIds = new Set();
   const activeBalances = new Map();
-  for (const [index, order] of data.orders.entries()) {
-    check(order && validId(order.id) && !orderIds.has(order.id) && order.number === orderNumber(index)
+  let previousNumber = 0;
+  for (const order of data.orders) {
+    const numberValue = orderNumberValue(order?.number);
+    check(order && validId(order.id) && !orderIds.has(order.id)
+      && Number.isSafeInteger(numberValue) && numberValue > previousNumber
       && painterIds.has(order.painterId) && validDate(order.date) && validTimestamp(order.createdAt)
       && Array.isArray(order.lines) && order.lines.length > 0, 'The backup contains an invalid order.');
     cleanText(order.painterName, 'a painter name');
@@ -122,6 +135,11 @@ export function validateBackup(data) {
       activeBalances.set(order.painterId, balance);
     }
     orderIds.add(order.id);
+    previousNumber = numberValue;
+  }
+  if (data.lastOrderNumber !== undefined) {
+    check(Number.isSafeInteger(data.lastOrderNumber) && data.lastOrderNumber >= previousNumber,
+      'The backup contains an invalid last order number.');
   }
   return data;
 }
@@ -249,8 +267,10 @@ export function createOrder(data, { id, painterId, date, lines }) {
   });
   const points = items.reduce((sum, line) => sum + line.points, 0);
   check(Number.isSafeInteger(points + painterBalance(data, painterId)), 'This order exceeds the supported points total.');
+  const numberValue = lastOrderNumber(data) + 1;
+  data.lastOrderNumber = numberValue;
   const order = {
-    id, number: orderNumber(data.orders.length), painterId, painterName: painter.name, date,
+    id, number: formatOrderNumber(numberValue), painterId, painterName: painter.name, date,
     createdAt: new Date().toISOString(), lines: items, points, voided: null,
   };
   data.orders.push(order);
@@ -262,6 +282,15 @@ export function voidOrder(data, id, reason) {
   check(order, 'This order could not be found.');
   check(!order.voided, 'This order is already voided.');
   order.voided = { reason: cleanText(reason, 'a reason for voiding', 240), at: new Date().toISOString() };
+  return { result: order };
+}
+
+// Removes an order and every trace of it from the records. Its number is never issued again.
+export function deleteOrder(data, id) {
+  const index = data.orders.findIndex((entry) => entry.id === id);
+  check(index >= 0, 'This order could not be found.');
+  data.lastOrderNumber = lastOrderNumber(data);
+  const [order] = data.orders.splice(index, 1);
   return { result: order };
 }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   STORAGE_KEY, createRepository, parseBackup, saveProduct, setProductArchived, savePainter,
-  createOrder, voidOrder, painterBalance, whatsappDraft, normalizePhone,
+  createOrder, voidOrder, deleteOrder, painterBalance, whatsappDraft, normalizePhone,
 } from './rewards.mjs';
 
 function makeStorage() {
@@ -155,4 +155,44 @@ test('serialized writes from two tabs preserve both orders and their order numbe
   const data = otherTab.read();
   assert.deepEqual(data.orders.map((order) => order.number), ['ST-00001', 'ST-00002']);
   assert.equal(painterBalance(data, f.painterId), 490000);
+});
+
+test('deleting an order removes it from storage completely and its number is never reused', async () => {
+  const f = await fixture();
+  const { repository, storage, painterId } = f;
+  await repository.transact((draft) => createOrder(draft, purchase(f, 'order-1')));
+  await repository.transact((draft) => createOrder(draft, purchase(f, 'order-2')));
+  await repository.transact((draft) => createOrder(draft, purchase(f, 'order-3')));
+  const deleted = await repository.transact((draft) => deleteOrder(draft, 'order-3'));
+  assert.equal(deleted.result.number, 'ST-00003');
+  assert.equal(storage.getItem(STORAGE_KEY).includes('order-3'), false, 'nothing of the order is left in storage');
+  await repository.transact((draft) => deleteOrder(draft, 'order-1'));
+  const next = await repository.transact((draft) => createOrder(draft, purchase(f, 'order-4')));
+  assert.equal(next.result.number, 'ST-00004', 'a deleted number is not handed out again');
+  const reloaded = createRepository(storage).read();
+  assert.deepEqual(reloaded.orders.map((order) => order.number), ['ST-00002', 'ST-00004']);
+  assert.equal(painterBalance(reloaded, painterId), 490000);
+  await assert.rejects(repository.transact((draft) => deleteOrder(draft, 'order-1')), /could not be found/);
+});
+
+test('backups made before deletion existed still restore, and numbers continue after them', async () => {
+  const f = await fixture();
+  await f.repository.transact((draft) => createOrder(draft, purchase(f, 'order-1')));
+  const legacy = parseBackup(f.repository.snapshot());
+  delete legacy.lastOrderNumber;
+  await f.repository.restore(legacy, f.repository.snapshot());
+  const next = await f.repository.transact((draft) => createOrder(draft, purchase(f, 'order-2')));
+  assert.equal(next.result.number, 'ST-00002');
+});
+
+test('a backup with duplicate or out-of-order numbers is rejected', async () => {
+  const f = await fixture();
+  await f.repository.transact((draft) => createOrder(draft, purchase(f, 'order-1')));
+  await f.repository.transact((draft) => createOrder(draft, purchase(f, 'order-2')));
+  const backup = parseBackup(f.repository.snapshot());
+  backup.orders[1].number = 'ST-00001';
+  assert.throws(() => parseBackup(JSON.stringify(backup)), /invalid order/);
+  const behind = parseBackup(f.repository.snapshot());
+  behind.lastOrderNumber = 1;
+  assert.throws(() => parseBackup(JSON.stringify(behind)), /order number/);
 });

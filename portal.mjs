@@ -1,6 +1,6 @@
 import {
   STORAGE_KEY, createRepository, parseBackup, saveProduct, setProductArchived, savePainter,
-  createOrder, voidOrder, whatsappDraft, toHundredths,
+  createOrder, voidOrder, deleteOrder, whatsappDraft, toHundredths,
   today, formatDate, formatQuantity, formatPoints,
 } from './rewards.mjs';
 import {
@@ -30,6 +30,7 @@ const painterSearch = $('#painter-search');
 const filters = $('#history-filter');
 const historyList = $('#history-list');
 const dialog = $('#order-dialog');
+const deleteDialog = $('#delete-dialog');
 const voidForm = $('#void-form');
 const restoreForm = $('#restore-form');
 const restoreReview = $('#restore-review');
@@ -481,6 +482,15 @@ function showOrder(id) {
   if (!dialog.open) dialog.showModal();
 }
 
+let noticeTimer;
+function showNotice(message) {
+  const notice = $('#page-notice');
+  notice.textContent = '✓ ' + message;
+  notice.hidden = false;
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => { notice.hidden = true; }, 6000);
+}
+
 function countText(data) {
   const count = (length, noun) => `${length} ${noun}${length === 1 ? '' : 's'}`;
   return [count(data.products.length, 'paint'), count(data.painters.length, 'painter'), count(data.orders.length, 'order')].join(', ');
@@ -512,6 +522,7 @@ function render(next) {
     if (order) renderDetails(order);
     else dialog.close();
   }
+  if (deleteDialog.open && !state.orders.some((entry) => entry.id === openOrderId)) deleteDialog.close();
 }
 
 function setFormMode(form, noun, id = '') {
@@ -756,6 +767,35 @@ function bind() {
       painterQuery.focus();
     }
   }
+
+  $('#delete-order').addEventListener('click', () => {
+    const order = state.orders.find((entry) => entry.id === openOrderId);
+    if (!order) return;
+    $('#delete-title').textContent = `Delete order ${order.number} permanently?`;
+    $('#delete-effect').textContent = order.voided
+      ? `This order was already cancelled, so ${order.painterName}’s points don’t change. It will disappear from History.`
+      : `${order.painterName}’s total goes down by ${formatPoints(order.points)} points, and the order disappears from History.`;
+    status($('#delete-status'));
+    deleteDialog.showModal();
+  });
+  $('#keep-order').addEventListener('click', () => deleteDialog.close());
+  const confirmDelete = $('#confirm-delete');
+  confirmDelete.addEventListener('click', async () => {
+    if (confirmDelete.disabled) return;
+    confirmDelete.disabled = true;
+    try {
+      const change = await repository.transact((draft) => deleteOrder(draft, openOrderId));
+      deleteDialog.close();
+      dialog.close();
+      if (orderSaved.querySelector('[data-id]')?.dataset.id === change.result.id) orderSaved.hidden = true;
+      render(change.state);
+      showNotice(`Order ${change.result.number} was deleted permanently.`);
+    } catch (error) {
+      status($('#delete-status'), error.message, true);
+    } finally {
+      confirmDelete.disabled = false;
+    }
+  });
 
   historyList.addEventListener('click', routeToOrder);
   orderSaved.addEventListener('click', routeToOrder);
