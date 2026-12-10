@@ -1,0 +1,12 @@
+// Cloudflare Worker settings. Secrets (DATABASE_URL, STAFF_PASSWORD) are set in the Cloudflare dashboard, not here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sutha-traders-rewards",
+  "main": "server/worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true }
+}

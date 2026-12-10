@@ -2,3 +2,7 @@
 *.swp
 .superpowers/
 __pycache__/
+node_modules/
+.wrangler/
+.preview-data/
+.dev.vars

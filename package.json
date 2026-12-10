@@ -1,0 +1,17 @@
+{
+  "name": "sutha-traders-rewards",
+  "private": true,
+  "description": "Sutha Traders painter rewards portal",
+  "scripts": {
+    "test": "node --no-warnings --test rewards.test.mjs order-helpers.test.mjs cloud-repository.test.mjs server/api.test.mjs",
+    "preview": "node server/preview.mjs",
+    "check-deploy": "wrangler deploy --dry-run --outdir .wrangler/check"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "wrangler": "^4.173.0"
+  }
+}

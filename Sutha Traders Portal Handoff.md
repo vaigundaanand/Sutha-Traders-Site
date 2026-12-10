@@ -2,11 +2,12 @@
 
 ## Status
 
-The first working version is in the Sutha Traders workspace. Start with `index.html`. Use the earlier preview pages as design references. The portal has passed Node and Chromium checks. The shop Mac smoke test remains to be confirmed, and the real paint catalogue is pending. The workspace is a local Git repository (branch `main`), and the app has been built for local use on the shop computer.
+The first working version is in the Sutha Traders workspace. Start with `index.html`. Use the earlier preview pages as design references. The portal has passed Node and Chromium checks. The shop Mac smoke test remains to be confirmed, and the real paint catalogue is pending. The workspace is a local Git repository (branch `main`), and it is pushed to GitHub (`vaigundaanand/Sutha-Traders-Site-`). The app runs two ways: locally on the shop computer with records in Chrome, or online as a Cloudflare Worker with records shared through Neon Postgres (see **Online version**). The online version passed local tests but has not yet been deployed.
 
 ## Agreed scope
 
 - **One shop computer and one designated Chrome profile.** Plain HTML, CSS, and JavaScript. Browser storage holds the records, and the launcher serves the static files on loopback.
+- **Online, shared records (optional).** The same screens behind one shared staff password. Every signed-in device sees the same records, which refresh every 20 seconds.
 - **Paints and painters.** The screens call products **Paints**. Staff can add, edit, hide from orders, and show again each paint. Each product has a points-per-litre rate. Staff add painters with a name, a phone number, and their preference for WhatsApp updates. The live catalogue starts empty because the list of about 20 paint products and rates will be provided later.
 - **Order entry and history.** Staff choose a painter, add paint products and litres, and save a dated order. Points calculate live. Fractional points are kept. History is searchable and can be filtered by painter and date. Cancelling an order (internally a void) requires a reason, retains the original record, and reverses its effect on the balance. **Delete permanently** (in the order window, after a warning box) removes an order from storage completely; use it for test or duplicate orders.
 - **WhatsApp.** After saving an order, staff can open a prefilled message for a painter who wants updates. The draft includes the purchase date, order number, points earned, and current balance. Staff tap Send in WhatsApp. The portal is earn-only at launch.
@@ -25,7 +26,13 @@ Paths are relative to the project workspace.
 | `order-helpers.mjs` | Pure helpers for painter and paint search, quick litre buttons, painter points summaries, and phone display. |
 | `combobox.mjs` | Accessible type-to-find list used for painter and paint search. |
 | `rewards.mjs` | Business rules, points arithmetic, record validation, local storage, and WhatsApp draft generation. |
-| `rewards.test.mjs`, `order-helpers.test.mjs` | Automated tests for points, purchase history, retries, cancellations, consent, backup integrity, search, quick litres, and points summaries. |
+| `cloud-repository.mjs` | Online records in the browser. Loads and saves through `/api/data` and re-applies a change when another device saved first. When the site has no server (the launchers), the portal uses browser storage instead. |
+| `server/api.mjs` | Server rules: staff sign-in, sessions, wrong-password lockout, and saving only on top of the latest revision. |
+| `server/store.mjs` | Postgres tables and queries. Creates its tables on first use. |
+| `server/worker.mjs`, `wrangler.jsonc`, `.assetsignore` | Cloudflare Worker that serves the portal and runs `/api/*` on Neon. `.assetsignore` keeps the server code, tests, docs, and launchers off the public site. |
+| `server/preview.mjs`, `server/pglite-store.mjs` | `npm run preview`: the online version on this computer, with Postgres running in PGlite. |
+| `package.json` | npm packages (Neon driver; PGlite and Wrangler for tests and deploys) and the `test`, `preview`, and `check-deploy` scripts. |
+| `rewards.test.mjs`, `order-helpers.test.mjs`, `cloud-repository.test.mjs`, `server/api.test.mjs` | Automated tests for points, purchase history, retries, cancellations, consent, backup integrity, search, quick litres, points summaries, sign-in, and two devices saving at once. |
 | `docs/superpowers/specs/` | Design notes for the novice-friendly screens (2026-12-10). |
 | `sudha-traders-logo.png` and `painter-colour-hero.jpg` | User-supplied logo and the original ImageGen photo used by the working portal. |
 | `design-options.html` and `rewards-preview.html` | Earlier design gallery and interactive preview. The gallery contains five layout concepts and two visual themes. The preview uses sample data. |
@@ -46,10 +53,11 @@ Paths are relative to the project workspace.
 Run the automated tests from the project folder with:
 
 ```sh
-node --test rewards.test.mjs order-helpers.test.mjs
+npm install
+npm test
 ```
 
-All 19 tests passed. The new screens were also checked in Chrome on 10 Dec 2026: adding a painter during an order, quick litre buttons, Enter not saving, the saved box, the points table, and cancelling. The earlier Chromium notes below apply to the first version. Chromium also verified keyboard dropdown selection, fractional points, persistence after reload, historical rates after an edit, voiding, WhatsApp drafts, backup download and recovery, and mobile overflow. The automated browser served the local files through intercepted requests. The execution sandbox blocked the real loopback listener, so the Mac launcher itself still needs its first successful run outside that sandbox. Chromium’s normal launch hit a macOS Mach port permission error. Single-process Chromium worked for the automated checks.
+All 31 tests passed (10 Dec 2026). The server tests run real Postgres SQL in PGlite. The new screens were also checked in Chrome on 10 Dec 2026: adding a painter during an order, quick litre buttons, Enter not saving, the saved box, the points table, and cancelling. The earlier Chromium notes below apply to the first version. Chromium also verified keyboard dropdown selection, fractional points, persistence after reload, historical rates after an edit, voiding, WhatsApp drafts, backup download and recovery, and mobile overflow. The automated browser served the local files through intercepted requests. The execution sandbox blocked the real loopback listener, so the Mac launcher itself still needs its first successful run outside that sandbox. Chromium’s normal launch hit a macOS Mach port permission error. Single-process Chromium worked for the automated checks.
 
 ## Running on Windows
 
@@ -62,6 +70,32 @@ Not yet run on a Windows machine: written and tested on a Mac only (the server s
 5. Run the Launch and verify checks above on Windows before entering real data.
 
 The Windows screens use the Segoe UI font instead of Avenir Next; layout and behaviour are the same.
+
+## Online version (Cloudflare + Neon)
+
+Records are one JSON document (the backup format) in the Neon table `portal_data`. The Worker checks it on every save, and a save succeeds only on top of the latest revision. When two devices save at once, the second device reloads the newer records and applies its change again. Each day's last version is kept in `daily_copies` for 30 days. Staff sign in with one shared password. Sessions last 30 days, and 10 wrong passwords from one address lock sign-in for 15 minutes.
+
+### One-time setup
+
+1. **Neon.** Create a free account at neon.tech and a project (choose the region nearest the shop). Open **Connect** and copy the connection string (`postgresql://…`). Treat it like a password.
+2. **Cloudflare.** Create a free account. Go to **Workers & Pages → Create → Import a repository**, connect GitHub, and choose `Sutha-Traders-Site-`. Keep the project name `sutha-traders-rewards` (it must match `wrangler.jsonc`). Set the build command to `npm ci` and the deploy command to `npx wrangler deploy`. Deploy.
+3. In the Worker, open **Settings → Variables and Secrets** and add two **Secrets**: `DATABASE_URL` (the Neon string) and `STAFF_PASSWORD` (the shop password, 12+ characters, not used anywhere else). Deploy again if asked.
+4. Open the `…workers.dev` address, sign in, and use **Backup → Restore** with a backup from the old address. The tables are created on first sign-in.
+5. Remove or pause the old Vercel project so staff use one address.
+
+### Running it
+
+- Pushing to `main` redeploys automatically. Secrets stay in Cloudflare.
+- Changing `STAFF_PASSWORD` signs every device out.
+- **Sign out** on shared or personal devices that should not keep access.
+- Keep downloading a backup weekly. To recover a recent day, in Neon's **SQL Editor** run `SELECT day, data FROM daily_copies ORDER BY day DESC;`, save the `data` of the wanted day as a `.json` file, and restore it.
+- Neon's free database sleeps when idle, so the first load after a quiet spell can take about a second longer.
+
+### Try it locally
+
+`npm run preview` opens the online version at `http://localhost:8790` with the password `preview-password`. Its records go in `.preview-data/` (ignored by Git). `npm run check-deploy` checks that the Worker bundles without deploying it.
+
+Checked in Chrome on 10 Dec 2026 with the preview: sign-in (wrong and right password), adding paints and painters, a change from a second device appearing within 20 seconds, both devices saving at once, an order through the three steps, staying signed in after reload, and sign-out. The launcher version (no server) still opens without sign-in and uses browser storage. A local Wrangler run confirmed the public site serves only the page, scripts, styles, and pictures.
 
 ## Future scope
 

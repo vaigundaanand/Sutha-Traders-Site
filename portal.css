@@ -46,6 +46,20 @@ nav a {
 nav a:hover { background: #333f67; }
 nav a[aria-current] { background: var(--accent); color: var(--navy); }
 nav a:focus-visible { outline-color: var(--accent); }
+.nav-button {
+  padding: 9px 12px;
+  border: 1px solid #4a5680;
+  border-radius: 6px;
+  background: none;
+  color: #e5ebfd;
+  font: inherit;
+  font-size: .91rem;
+  font-weight: 680;
+  cursor: pointer;
+}
+.nav-button:hover { background: #333f67; }
+.nav-button:focus-visible { outline-color: var(--accent); }
+.signin-card { max-width: 440px; margin: clamp(24px, 8vh, 80px) auto; }
 
 .page { padding-block-start: clamp(22px, 4vw, 38px); }
 .hero {

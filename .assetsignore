@@ -1,0 +1,16 @@
+# Files the Worker must not publish as part of the website (see wrangler.jsonc).
+.*
+node_modules
+server
+docs
+*.md
+*.test.mjs
+*.py
+*.bat
+*.command
+package.json
+package-lock.json
+wrangler.jsonc
+__pycache__
+design-options.html
+rewards-preview.html

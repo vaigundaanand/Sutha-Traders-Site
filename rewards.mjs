@@ -81,7 +81,7 @@ function lastOrderNumber(data) {
   return data.orders.reduce((last, order) => Math.max(last, orderNumberValue(order.number)), data.lastOrderNumber ?? 0);
 }
 
-function newState() {
+export function newState() {
   return { version: 1, revision: 0, lastOrderNumber: 0, products: [], painters: [], orders: [] };
 }
 

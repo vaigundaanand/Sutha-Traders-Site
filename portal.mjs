@@ -7,6 +7,7 @@ import {
   splitNameAndPhone, matchPainters, matchPaints, addLitres, painterSummaries, formatLastPurchase, formatPhone,
 } from './order-helpers.mjs';
 import { createCombobox } from './combobox.mjs';
+import { createCloudRepository } from './cloud-repository.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const orderForm = $('#order-form');
@@ -39,6 +40,10 @@ const headingTime = new Intl.DateTimeFormat('en-IN', {
 });
 const pages = [...document.querySelectorAll('.page')];
 const BOARD_SIZE = 10;
+const REFRESH_EVERY = 20000;
+const signinForm = $('#signin-form');
+const signOutButton = $('#sign-out');
+const portalNav = $('nav[aria-label="Portal"]');
 
 let repository;
 let state;
@@ -49,11 +54,17 @@ let chosenPainterId = '';
 let availableProducts = [];
 let summaries = new Map();
 let painterOptions = [];
+let needsSignIn = false;
+let refreshing = false;
 
 function selectPage() {
   const hash = window.location.hash.slice(1);
-  const active = !state && repository ? $('#backup') : pages.find((page) => page.id === hash) || pages[0];
+  const portalPages = pages.filter((page) => page.id !== 'signin');
+  let active = portalPages.find((page) => page.id === hash) || portalPages[0];
+  if (needsSignIn) active = $('#signin');
+  else if (!state && repository) active = $('#backup');
   for (const page of pages) page.hidden = page !== active;
+  for (const link of portalNav.querySelectorAll('a')) link.hidden = needsSignIn;
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + active.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -132,7 +143,8 @@ function saveWith(form, work) {
     try {
       await work();
     } catch (error) {
-      status(form, error.message, true);
+      if (error.signedOut) showSignIn(error.message);
+      else status(form, error.message, true);
     } finally {
       delete form.dataset.saving;
       button.disabled = false;
@@ -859,13 +871,74 @@ function bind() {
   });
 }
 
+// Online (a records server answers /api/data): records are shared by every signed-in device.
+// On the shop-computer launchers there is no server, so records stay in this browser.
+function showSignIn(message = '') {
+  needsSignIn = true;
+  signOutButton.hidden = true;
+  dialog.close();
+  deleteDialog.close();
+  status(signinForm, message, Boolean(message));
+  selectPage();
+  signinForm.elements.password.focus();
+}
+
+async function openRecords() {
+  render(await repository.load());
+  needsSignIn = false;
+  signOutButton.hidden = false;
+  selectPage();
+}
+
+async function refreshRecords() {
+  if (needsSignIn || refreshing || document.hidden || !state) return;
+  refreshing = true;
+  try {
+    if (await repository.refresh()) render(repository.read());
+  } catch (error) {
+    if (error.signedOut) showSignIn(error.message);
+    // Otherwise the connection dropped for a moment; the next check tries again.
+  } finally {
+    refreshing = false;
+  }
+}
+
+function bindOnline() {
+  $('#restore-help').textContent = 'Restoring replaces the shared records on every device with the contents of the backup.';
+  saveWith(signinForm, async () => {
+    await repository.signIn(signinForm.elements.password.value);
+    signinForm.reset();
+    await openRecords();
+  });
+  signOutButton.addEventListener('click', async () => {
+    try {
+      await repository.signOut();
+    } finally {
+      // A fresh page leaves none of the records on screen.
+      window.location.reload();
+    }
+  });
+  window.setInterval(refreshRecords, REFRESH_EVERY);
+  document.addEventListener('visibilitychange', refreshRecords);
+  window.addEventListener('focus', refreshRecords);
+}
+
+async function start() {
+  const online = createCloudRepository({ fetch: window.fetch.bind(window), locks: navigator.locks });
+  const found = await online.connect();
+  if (found === 'local') {
+    repository = createRepository(window.localStorage, navigator.locks);
+    bind();
+    render(repository.read());
+    return;
+  }
+  repository = online;
+  bind();
+  bindOnline();
+  if (found === 'signed-out') showSignIn();
+  else await openRecords();
+}
+
 selectPage();
 window.addEventListener('hashchange', selectPage);
-
-try {
-  repository = createRepository(window.localStorage, navigator.locks);
-  bind();
-  render(repository.read());
-} catch (error) {
-  fatal(error);
-}
+start().catch(fatal);

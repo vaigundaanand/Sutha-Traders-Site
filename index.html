@@ -21,6 +21,7 @@
       <a href="#painters">Painters</a>
       <a href="#history">History</a>
       <a href="#backup">Backup</a>
+      <button class="nav-button" id="sign-out" type="button" hidden>Sign out</button>
     </nav>
   </div>
 </header>
@@ -215,7 +216,7 @@
       </div>
       <form class="card stack" id="restore-form">
         <h2>Restore backup</h2>
-        <p>Restoring replaces the records in this browser with the contents of the backup.</p>
+        <p id="restore-help">Restoring replaces the records in this browser with the contents of the backup.</p>
         <label class="file-field">Backup file <input name="file" type="file" accept=".json,application/json" required></label>
         <p class="form-status" role="status" data-status></p>
         <div class="notice stack" id="restore-review" hidden>
@@ -225,6 +226,19 @@
         </div>
       </form>
     </div>
+  </section>
+
+  <section class="page" id="signin" aria-labelledby="signin-title" hidden>
+    <form class="card stack signin-card" id="signin-form">
+      <h1 id="signin-title">Staff sign in</h1>
+      <p>Enter the shop password to open the painter rewards records.</p>
+      <label class="outlined-field">
+        <span class="field-label">Shop password</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p class="form-status" role="status" data-status></p>
+      <button class="button primary" type="submit">Sign in</button>
+    </form>
   </section>
 </main>
 
