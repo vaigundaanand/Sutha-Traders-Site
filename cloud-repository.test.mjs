@@ -6,10 +6,14 @@ import { createPgliteStore } from './server/pglite-store.mjs';
 import { saveProduct, savePainter, createOrder, today } from './rewards.mjs';
 
 const PASSWORD = 'paint-shop-2026';
+const ACCOUNTS = JSON.stringify([
+  { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', theme: 'navy', password: PASSWORD },
+  { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', theme: 'teal', password: 'naz-test-pass' },
+]);
 
 // Each device is a browser with its own cookie, talking to one shared server.
 function sharedServer() {
-  const env = { store: createPgliteStore(), password: PASSWORD };
+  const env = { store: createPgliteStore(), accounts: ACCOUNTS };
   return function device({ dropNextReply = false } = {}) {
     let cookie = '';
     let drop = dropNextReply;
@@ -31,7 +35,7 @@ function sharedServer() {
 
 async function signedIn(device) {
   assert.equal(await device.repository.connect(), 'signed-out');
-  await device.repository.signIn(PASSWORD);
+  await device.repository.signIn('sutha', PASSWORD);
   assert.equal(await device.repository.connect(), 'ready');
   return device.repository;
 }
@@ -43,7 +47,7 @@ test('uses browser storage when the site has no records server', async () => {
 
 test('a wrong password shows the server message', async () => {
   const repository = sharedServer()().repository;
-  await assert.rejects(repository.signIn('nope'), /password is not right/);
+  await assert.rejects(repository.signIn('sutha', 'nope'), /name or password is not right/);
 });
 
 test('two devices saving at once keep both changes', async () => {
@@ -104,4 +108,17 @@ test('restoring a backup replaces the shared records unless they changed meanwhi
   assert.equal(restored.state.revision, 3);
   assert.equal(await counter.refresh(), true);
   assert.equal(counter.read().products.length, 1);
+});
+
+test('knows which account is signed in, and keeps accounts apart', async () => {
+  const device = sharedServer();
+  const sutha = await signedIn(device());
+  assert.deepEqual(sutha.account(), { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', theme: 'navy' });
+  await sutha.transact((draft) => saveProduct(draft, { name: 'Royale White', rate: '10' }));
+
+  const naz = device().repository;
+  await naz.signIn('NAZ', 'naz-test-pass');
+  assert.equal(await naz.connect(), 'ready');
+  assert.equal(naz.account().shop, 'KOLOR N SHINE');
+  assert.equal(naz.read().products.length, 0);
 });

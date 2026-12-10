@@ -1,5 +1,5 @@
 // Cloudflare Worker: serves the portal files and runs /api/* against Neon Postgres.
-// Secrets set in the Cloudflare dashboard: DATABASE_URL (from Neon) and STAFF_PASSWORD.
+// Secrets set in the Cloudflare dashboard: DATABASE_URL (from Neon) and STAFF_ACCOUNTS (see the handoff note).
 import { handleApi } from './api.mjs';
 import { neonStore } from './neon-store.mjs';
 
@@ -8,7 +8,7 @@ export default {
     if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     return handleApi(request, {
       store: neonStore(env.DATABASE_URL),
-      password: env.STAFF_PASSWORD,
+      accounts: env.STAFF_ACCOUNTS,
       ip: request.headers.get('CF-Connecting-IP') || 'unknown',
     });
   },

@@ -1,28 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApi } from './api.mjs';
+import { handleApi, parseAccounts } from './api.mjs';
 import { createPgliteStore } from './pglite-store.mjs';
 import { newState, saveProduct } from '../rewards.mjs';
 
-const PASSWORD = 'paint-shop-2026';
+const ACCOUNTS = [
+  { username: 'sutha', name: 'Sutha', shop: 'Sutha Traders', theme: 'navy', password: 'sutha-test-pass' },
+  { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', theme: 'teal', password: 'naz-test-pass' },
+  { username: 'sat', name: 'SAT', shop: 'KOLOR N SHINE', password: 'sat-test-pass' },
+];
 
-function setup() {
-  const env = { store: createPgliteStore(), password: PASSWORD };
-  let cookie = '';
-  async function call(method, path, body, { now, ip = '203.0.113.7', type = 'application/json' } = {}) {
-    const headers = {};
-    if (cookie) headers.Cookie = cookie;
-    if (body !== undefined) headers['Content-Type'] = type;
-    const request = new Request(`https://rewards.example${path}`, {
-      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const response = await handleApi(request, { ...env, ip }, now);
-    const setCookie = response.headers.get('Set-Cookie');
-    if (setCookie) cookie = setCookie.split(';')[0];
-    const text = await response.text();
-    return { status: response.status, body: text ? JSON.parse(text) : null, setCookie };
+function setup(store = createPgliteStore()) {
+  const env = { store, accounts: JSON.stringify(ACCOUNTS) };
+  function browser() {
+    let cookie = '';
+    return async function call(method, path, body, { now, ip = '203.0.113.7', type = 'application/json' } = {}) {
+      const headers = {};
+      if (cookie) headers.Cookie = cookie;
+      if (body !== undefined) headers['Content-Type'] = type;
+      const request = new Request(`https://rewards.example${path}`, {
+        method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const response = await handleApi(request, { ...env, ip }, now);
+      const setCookie = response.headers.get('Set-Cookie');
+      if (setCookie) cookie = setCookie.split(';')[0];
+      const text = await response.text();
+      return { status: response.status, body: text ? JSON.parse(text) : null, setCookie };
+    };
   }
-  return { env, call, forget: () => { cookie = ''; } };
+  return { env, browser };
 }
 
 function withProduct(revision, name = 'Royale White') {
@@ -32,57 +38,94 @@ function withProduct(revision, name = 'Royale White') {
   return state;
 }
 
-test('reports a missing database binding or password instead of falling back', async () => {
-  const response = await handleApi(new Request('https://rewards.example/api/data'), { store: createPgliteStore() });
-  assert.equal(response.status, 500);
-  assert.match((await response.json()).error, /DATABASE_URL and STAFF_PASSWORD/);
+test('explains missing or broken account settings without showing passwords', async () => {
+  const missing = await handleApi(new Request('https://rewards.example/api/data'), { store: createPgliteStore() });
+  assert.equal(missing.status, 500);
+  assert.match((await missing.json()).error, /DATABASE_URL and STAFF_ACCOUNTS/);
+
+  assert.match(parseAccounts('{oops'), /not valid JSON/);
+  assert.match(parseAccounts('[]'), /at least one account/);
+  assert.match(parseAccounts('[{"username":"a b","password":"long-enough"}]'), /username/);
+  assert.match(parseAccounts('[{"username":"naz","password":"short"}]'), /naz\) needs a password of at least 8/);
+  assert.match(parseAccounts('[{"username":"naz","password":"long-enough"},{"username":"NAZ","password":"long-enough"}]'), /repeats/);
+  const broken = await handleApi(new Request('https://rewards.example/api/data'), { store: createPgliteStore(), accounts: '[{"username":"naz","password":"secret-value-x"' });
+  assert.doesNotMatch((await broken.json()).error, /secret-value-x/);
+
+  const [, , sat] = parseAccounts(JSON.stringify(ACCOUNTS));
+  assert.deepEqual({ ...sat, password: undefined }, { username: 'sat', name: 'SAT', shop: 'KOLOR N SHINE', theme: 'plum', password: undefined });
 });
 
-test('records need the staff password', async () => {
-  const { call } = setup();
+test('each account signs in with its own name and password', async () => {
+  const { browser } = setup();
+  const call = browser();
   assert.equal((await call('GET', '/api/data')).status, 401);
-  assert.equal((await call('POST', '/api/login', { password: 'wrong' })).status, 401);
-  assert.equal((await call('GET', '/api/data')).status, 401);
+  assert.equal((await call('POST', '/api/login', { username: 'naz', password: 'sutha-test-pass' })).status, 401);
+  assert.equal((await call('POST', '/api/login', { username: 'nobody', password: 'naz-test-pass' })).status, 401);
 
-  const signedIn = await call('POST', '/api/login', { password: PASSWORD });
+  const signedIn = await call('POST', '/api/login', { username: ' NAZ ', password: 'naz-test-pass' });
   assert.equal(signedIn.status, 204);
   assert.match(signedIn.setCookie, /HttpOnly; Secure; SameSite=Strict/);
-  assert.deepEqual((await call('GET', '/api/data')).body, { revision: 0, state: null });
+  assert.deepEqual((await call('GET', '/api/data')).body, {
+    revision: 0, state: null, account: { username: 'naz', name: 'NAZ', shop: 'KOLOR N SHINE', theme: 'teal' },
+  });
 
   assert.equal((await call('POST', '/api/logout', {})).status, 204);
   assert.equal((await call('GET', '/api/data')).status, 401);
 });
 
-test('blocks password guessing after ten wrong tries for fifteen minutes', async () => {
-  const { call } = setup();
+test('accounts never see or change each other\'s records', async () => {
+  const { browser } = setup();
+  const naz = browser();
+  const sat = browser();
+  await naz('POST', '/api/login', { username: 'naz', password: 'naz-test-pass' });
+  await sat('POST', '/api/login', { username: 'sat', password: 'sat-test-pass' });
+
+  assert.equal((await naz('PUT', '/api/data', { baseRevision: 0, state: withProduct(1, 'Teal Gloss') })).status, 200);
+  assert.equal((await sat('GET', '/api/data')).body.state, null);
+  assert.equal((await sat('PUT', '/api/data', { baseRevision: 0, state: withProduct(1, 'Plum Matt') })).status, 200);
+
+  assert.equal((await naz('GET', '/api/data')).body.state.products[0].name, 'Teal Gloss');
+  assert.equal((await sat('GET', '/api/data')).body.state.products[0].name, 'Plum Matt');
+});
+
+test('blocks guessing after ten wrong tries for fifteen minutes', async () => {
+  const { browser } = setup();
+  const call = browser();
   const now = Date.parse('2026-12-10T10:00:00Z');
   for (let index = 0; index < 10; index += 1) {
-    assert.equal((await call('POST', '/api/login', { password: `guess-${index}` }, { now })).status, 401);
+    assert.equal((await call('POST', '/api/login', { username: 'sutha', password: `guess-${index}` }, { now })).status, 401);
   }
-  assert.equal((await call('POST', '/api/login', { password: PASSWORD }, { now })).status, 429);
-  assert.equal((await call('POST', '/api/login', { password: PASSWORD }, { now, ip: '198.51.100.2' })).status, 204);
-  assert.equal((await call('POST', '/api/login', { password: PASSWORD }, { now: now + 16 * 60 * 1000 })).status, 204);
+  assert.equal((await call('POST', '/api/login', { username: 'sutha', password: 'sutha-test-pass' }, { now })).status, 429);
+  assert.equal((await call('POST', '/api/login', { username: 'sutha', password: 'sutha-test-pass' }, { now, ip: '198.51.100.2' })).status, 204);
+  assert.equal((await call('POST', '/api/login', { username: 'sutha', password: 'sutha-test-pass' }, { now: now + 16 * 60 * 1000 })).status, 204);
 });
 
-test('sessions end when they expire or when the staff password changes', async () => {
-  const { env, call } = setup();
+test('sessions expire, and a new password signs out only that account', async () => {
+  const { env, browser } = setup();
   const now = Date.parse('2026-12-10T10:00:00Z');
-  await call('POST', '/api/login', { password: PASSWORD }, { now });
-  assert.equal((await call('GET', '/api/data', undefined, { now: now + 29 * 86400000 })).status, 200);
-  assert.equal((await call('GET', '/api/data', undefined, { now: now + 31 * 86400000 })).status, 401);
+  const naz = browser();
+  const sat = browser();
+  await naz('POST', '/api/login', { username: 'naz', password: 'naz-test-pass' }, { now });
+  await sat('POST', '/api/login', { username: 'sat', password: 'sat-test-pass' }, { now });
+  assert.equal((await naz('GET', '/api/data', undefined, { now: now + 29 * 86400000 })).status, 200);
+  assert.equal((await naz('GET', '/api/data', undefined, { now: now + 31 * 86400000 })).status, 401);
 
-  await call('POST', '/api/login', { password: PASSWORD }, { now });
-  env.password = 'a-new-password';
-  assert.equal((await call('GET', '/api/data', undefined, { now })).status, 401);
+  await naz('POST', '/api/login', { username: 'naz', password: 'naz-test-pass' }, { now });
+  env.accounts = JSON.stringify(ACCOUNTS.map((account) => (account.username === 'naz' ? { ...account, password: 'naz-new-password' } : account)));
+  assert.equal((await naz('GET', '/api/data', undefined, { now })).status, 401);
+  assert.equal((await sat('GET', '/api/data', undefined, { now })).status, 200);
+  assert.equal((await naz('POST', '/api/login', { username: 'naz', password: 'naz-new-password' }, { now })).status, 204);
+  assert.equal((await naz('GET', '/api/data', undefined, { now })).status, 200);
 });
 
-test('saves records only on top of the latest revision', async () => {
-  const { env, call } = setup();
-  await call('POST', '/api/login', { password: PASSWORD });
+test('saves only on top of the account\'s latest revision and keeps daily copies', async () => {
+  const { env, browser } = setup();
+  const call = browser();
+  await call('POST', '/api/login', { username: 'sutha', password: 'sutha-test-pass' });
 
   const first = withProduct(1);
   assert.deepEqual((await call('PUT', '/api/data', { baseRevision: 0, state: first })).body, { revision: 1 });
-  assert.deepEqual((await call('GET', '/api/data')).body, { revision: 1, state: first });
+  assert.deepEqual((await call('GET', '/api/data')).body.state, first);
   assert.equal((await call('GET', '/api/data?after=1')).status, 204);
   assert.equal((await call('GET', '/api/data?after=0')).status, 200);
 
@@ -90,16 +133,32 @@ test('saves records only on top of the latest revision', async () => {
   assert.equal(stale.status, 409);
   assert.deepEqual(stale.body.state, first);
 
-  const [day] = (await env.store.db.query('SELECT day, revision FROM daily_copies')).rows;
-  assert.equal(day.revision, 1);
+  const [copy] = (await env.store.db.query('SELECT username, revision FROM account_daily_copies')).rows;
+  assert.deepEqual({ ...copy }, { username: 'sutha', revision: 1 });
 });
 
 test('rejects records that are not valid or skip a revision', async () => {
-  const { call } = setup();
-  await call('POST', '/api/login', { password: PASSWORD });
+  const { browser } = setup();
+  const call = browser();
+  await call('POST', '/api/login', { username: 'sutha', password: 'sutha-test-pass' });
   assert.equal((await call('PUT', '/api/data', { baseRevision: 0, state: { version: 1 } })).status, 400);
   assert.equal((await call('PUT', '/api/data', { baseRevision: 0, state: withProduct(5) })).status, 400);
   assert.equal((await call('PUT', '/api/data', { baseRevision: 0, state: withProduct(1) }, { type: 'text/plain' })).status, 400);
   assert.equal((await call('GET', '/api/data')).body.revision, 0);
   assert.equal((await call('GET', '/api/unknown')).status, 404);
+});
+
+test('records saved before accounts existed move to the first account only', async () => {
+  const store = createPgliteStore();
+  const legacy = withProduct(7, 'Old Shared Paint');
+  await store.db.query('CREATE TABLE portal_data (id integer PRIMARY KEY CHECK (id = 1), revision integer NOT NULL, data text, updated_at timestamptz NOT NULL DEFAULT now())');
+  await store.db.query('INSERT INTO portal_data (id, revision, data) VALUES (1, 7, $1)', [JSON.stringify(legacy)]);
+
+  const { browser } = setup(store);
+  const sutha = browser();
+  const naz = browser();
+  await sutha('POST', '/api/login', { username: 'sutha', password: 'sutha-test-pass' });
+  await naz('POST', '/api/login', { username: 'naz', password: 'naz-test-pass' });
+  assert.deepEqual((await sutha('GET', '/api/data')).body.state, legacy);
+  assert.equal((await naz('GET', '/api/data')).body.state, null);
 });

@@ -7,7 +7,7 @@ The first working version is in the Sutha Traders workspace. Start with `index.h
 ## Agreed scope
 
 - **One shop computer and one designated Chrome profile.** Plain HTML, CSS, and JavaScript. Browser storage holds the records, and the launcher serves the static files on loopback.
-- **Online, shared records (optional).** The same screens behind one shared staff password. Every signed-in device sees the same records, which refresh every 20 seconds.
+- **Online accounts (optional).** Three staff accounts, each with its own name, password, colour theme, and **completely separate records** (paints, painters, orders, order numbers, backups): `sutha` (Sutha Traders, navy & coral), `naz` and `sat` (both KOLOR N SHINE; teal & amber, plum & rose). Devices signed in to the same account share its records, which refresh every 20 seconds. The Sudha Traders logo shows only for Sutha Traders; other shops see their shop name. WhatsApp messages use the account's shop name.
 - **Paints and painters.** The screens call products **Paints**. Staff can add, edit, hide from orders, and show again each paint. Each product has a points-per-litre rate. Staff add painters with a name, a phone number, and their preference for WhatsApp updates. The live catalogue starts empty because the list of about 20 paint products and rates will be provided later.
 - **Order entry and history.** Staff choose a painter, add paint products and litres, and save a dated order. Points calculate live. Fractional points are kept. History is searchable and can be filtered by painter and date. Cancelling an order (internally a void) requires a reason, retains the original record, and reverses its effect on the balance. **Delete permanently** (in the order window, after a warning box) removes an order from storage completely; use it for test or duplicate orders.
 - **WhatsApp.** After saving an order, staff can open a prefilled message for a painter who wants updates. The draft includes the purchase date, order number, points earned, and current balance. Staff tap Send in WhatsApp. The portal is earn-only at launch.
@@ -75,13 +75,13 @@ The Windows screens use the Segoe UI font instead of Avenir Next; layout and beh
 
 ## Online version (Cloudflare + Neon)
 
-Records are one JSON document (the backup format) in the Neon table `portal_data`. The server checks it on every save, and a save succeeds only on top of the latest revision. When two devices save at once, the second device reloads the newer records and applies its change again. Each day's last version is kept in `daily_copies` for 30 days. Staff sign in with one shared password. Sessions last 30 days, and 10 wrong passwords from one address lock sign-in for 15 minutes.
+Each account's records are one JSON document (the backup format) in its row of the Neon table `account_records`. The server checks it on every save, and a save succeeds only on top of the latest revision. When two devices save at once, the second device reloads the newer records and applies its change again. Each day's last version per account is kept in `account_daily_copies` for 30 days. Staff sign in with their name and password. Sessions last 30 days, and 10 wrong tries from one address lock sign-in for 15 minutes. Records saved before accounts existed (the old shared `portal_data` row) moved to the first account, `sutha`; `portal_data` and `daily_copies` are left as untouched copies.
 
 ### One-time setup
 
 1. **Neon.** Create a free account at neon.tech and a project (choose the region nearest the shop). Open **Connect** and copy the connection string (`postgresql://…`). Treat it like a password.
 2. **Cloudflare.** Create a free account. Go to **Workers & Pages → Create → Import a repository**, connect GitHub, and choose `Sutha-Traders-Site`. Keep the project name `sutha-traders-rewards` (it must match `wrangler.jsonc`). Set the build command to `npm ci` and the deploy command to `npx wrangler deploy`. Deploy.
-3. In the Worker, open **Settings → Variables and Secrets** and add two **Secrets**: `DATABASE_URL` (the Neon string) and `STAFF_PASSWORD` (the shop password, 12+ characters, not used anywhere else). Deploy again if asked.
+3. In the Worker, open **Settings → Variables and Secrets** and add two **Secrets**: `DATABASE_URL` (the Neon string) and `STAFF_ACCOUNTS` (below). Deploy again if asked.
 4. Before switching, download a backup on the old Vercel site (**Backup → Download JSON backup**) in every browser that holds real records.
 5. Open the `…workers.dev` address, sign in, and use **Backup → Restore** with that file. The tables are created on first sign-in.
 6. Remove or pause the old Vercel project so staff use one address.
@@ -89,16 +89,22 @@ Records are one JSON document (the backup format) in the Neon table `portal_data
 ### Running it
 
 - Pushing to `main` redeploys automatically. Secrets stay in Cloudflare.
-- Changing `STAFF_PASSWORD` signs every device out.
+- `STAFF_ACCOUNTS` is one line of JSON listing the accounts. Usernames ignore capital letters; passwords need 8+ characters (12+ recommended, not used anywhere else). `theme` is `navy`, `teal`, or `plum`. The first account receives any records from before accounts existed. A mistake in it shows a message naming the problem instead of the sign-in screen.
+
+  ```json
+  [{"username":"sutha","name":"Sutha","shop":"Sutha Traders","theme":"navy","password":"…"},{"username":"naz","name":"NAZ","shop":"KOLOR N SHINE","theme":"teal","password":"…"},{"username":"sat","name":"SAT","shop":"KOLOR N SHINE","theme":"plum","password":"…"}]
+  ```
+
+- Changing one account's password in `STAFF_ACCOUNTS` signs out only that account. Removing an account blocks its sign-in; its records stay in Neon.
 - **Sign out** on shared or personal devices that should not keep access.
-- Keep downloading a backup weekly. To recover a recent day, in Neon's **SQL Editor** run `SELECT day, data FROM daily_copies ORDER BY day DESC;`, save the `data` of the wanted day as a `.json` file, and restore it.
+- Keep downloading a backup weekly. To recover a recent day, in Neon's **SQL Editor** run `SELECT day, data FROM account_daily_copies WHERE username = 'sutha' ORDER BY day DESC;` (with the right username), save the `data` of the wanted day as a `.json` file, and restore it.
 - Neon's free database sleeps when idle, so the first load after a quiet spell can take about a second longer.
 
 ### Try it locally
 
-`npm run preview` opens the online version at `http://localhost:8790` with the password `preview-password`. Its records go in `.preview-data/` (ignored by Git). `npm run check-deploy` checks that the Worker bundles without deploying it.
+`npm run preview` opens the online version at `http://localhost:8790` with the accounts `sutha`, `naz`, and `sat`, each with the password `preview-password`. Its records go in `.preview-data/` (ignored by Git). `npm run check-deploy` checks that the Worker bundles without deploying it.
 
-Checked in Chrome on 10 Dec 2026 with the preview: sign-in (wrong and right password), adding paints and painters, a change from a second device appearing within 20 seconds, both devices saving at once, an order through the three steps, staying signed in after reload, and sign-out. The launcher version (no server) still opens without sign-in and uses browser storage. A local Wrangler run confirmed the public site serves only the page, scripts, styles, and pictures.
+Checked in Chrome on 10 Dec 2026 with the preview: sign-in (wrong and right password), adding paints and painters, a change from a second device appearing within 20 seconds, both devices saving at once, an order through the three steps, staying signed in after reload, and sign-out. The launcher version (no server) still opens without sign-in and uses browser storage. A local Wrangler run confirmed the public site serves only the page, scripts, styles, and pictures. Accounts were checked in the preview the same day: each account's theme, shop badge or logo, "Signed in as" label, separate paints and orders, the WhatsApp shop name, and the header at phone width. The live Worker (`https://sutha-traders.vaigunda-anand3.workers.dev`) runs the shared-password version until this change is pushed and `STAFF_ACCOUNTS` is set.
 
 ## Future scope
 

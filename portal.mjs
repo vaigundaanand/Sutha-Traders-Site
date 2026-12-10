@@ -55,6 +55,7 @@ let availableProducts = [];
 let summaries = new Map();
 let painterOptions = [];
 let needsSignIn = false;
+let shopName = 'Sutha Traders';
 let refreshing = false;
 
 function selectPage() {
@@ -327,7 +328,7 @@ function renderOrderForm() {
 
 function showSaved(order) {
   const summary = summaryFor(order.painterId);
-  const draft = whatsappDraft(state, order);
+  const draft = whatsappDraft(state, order, shopName);
   const actions = element('div', undefined, 'actions');
   if (draft) {
     const whatsapp = link('Send WhatsApp message', draft.url, 'button whatsapp');
@@ -472,7 +473,7 @@ function renderDetails(order) {
   voidDetails.hidden = !order.voided;
   if (order.voided) voidDetails.textContent = `Cancelled ${headingTime.format(new Date(order.voided.at))}. Reason: ${order.voided.reason}`;
   $('#void-controls').hidden = Boolean(order.voided);
-  const draft = whatsappDraft(state, order);
+  const draft = whatsappDraft(state, order, shopName);
   $('#detail-whatsapp').hidden = !draft;
   const whatsappLink = $('#whatsapp-link');
   if (draft) {
@@ -876,15 +877,32 @@ function bind() {
 function showSignIn(message = '') {
   needsSignIn = true;
   signOutButton.hidden = true;
+  $('#account-label').hidden = true;
   dialog.close();
   deleteDialog.close();
   status(signinForm, message, Boolean(message));
   selectPage();
-  signinForm.elements.password.focus();
+  (signinForm.elements.username.value ? signinForm.elements.password : signinForm.elements.username).focus();
+}
+
+// Shows whose records these are: colours, shop name, and the logo for Sutha Traders only.
+function showAccount(account) {
+  if (!account) return;
+  shopName = account.shop;
+  document.documentElement.dataset.theme = account.theme;
+  document.title = `Painter Rewards · ${account.shop}`;
+  const ownLogo = account.shop.toLowerCase() === 'sutha traders';
+  $('#brand-logo').hidden = !ownLogo;
+  $('#shop-badge').hidden = ownLogo;
+  $('#shop-badge').textContent = account.shop;
+  $('#account-label').textContent = `Signed in as ${account.name}`;
+  $('#account-label').hidden = false;
 }
 
 async function openRecords() {
-  render(await repository.load());
+  await repository.load();
+  showAccount(repository.account());
+  render(repository.read());
   needsSignIn = false;
   signOutButton.hidden = false;
   selectPage();
@@ -906,7 +924,12 @@ async function refreshRecords() {
 function bindOnline() {
   $('#restore-help').textContent = 'Restoring replaces the shared records on every device with the contents of the backup.';
   saveWith(signinForm, async () => {
-    await repository.signIn(signinForm.elements.password.value);
+    await repository.signIn(signinForm.elements.username.value, signinForm.elements.password.value);
+    // After a session ended mid-work, start afresh so nothing from before stays on screen.
+    if (state) {
+      window.location.reload();
+      return;
+    }
     signinForm.reset();
     await openRecords();
   });

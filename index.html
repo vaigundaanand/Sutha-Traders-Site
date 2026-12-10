@@ -12,7 +12,8 @@
 <header class="site-header">
   <div class="wrap header">
     <a class="brand" href="#new-order" aria-label="Painter rewards home">
-      <img src="sudha-traders-logo.png" alt="Sudha Traders" width="944" height="870">
+      <img id="brand-logo" src="sudha-traders-logo.png" alt="Sudha Traders" width="944" height="870">
+      <span class="shop-badge" id="shop-badge" hidden></span>
       <span>Painter Rewards</span>
     </a>
     <nav aria-label="Portal">
@@ -21,6 +22,7 @@
       <a href="#painters">Painters</a>
       <a href="#history">History</a>
       <a href="#backup">Backup</a>
+      <span class="account-label" id="account-label" hidden></span>
       <button class="nav-button" id="sign-out" type="button" hidden>Sign out</button>
     </nav>
   </div>
@@ -231,9 +233,13 @@
   <section class="page" id="signin" aria-labelledby="signin-title" hidden>
     <form class="card stack signin-card" id="signin-form">
       <h1 id="signin-title">Staff sign in</h1>
-      <p>Enter the shop password to open the painter rewards records.</p>
+      <p>Enter your name and password to open your painter rewards records.</p>
       <label class="outlined-field">
-        <span class="field-label">Shop password</span>
+        <span class="field-label">Your name</span>
+        <input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="e.g. sutha">
+      </label>
+      <label class="outlined-field">
+        <span class="field-label">Password</span>
         <input name="password" type="password" autocomplete="current-password" required>
       </label>
       <p class="form-status" role="status" data-status></p>

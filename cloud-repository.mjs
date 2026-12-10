@@ -1,4 +1,4 @@
-// Keeps the records on the shared server (server/api.mjs) instead of in this browser.
+// Keeps the signed-in account's records on the server (server/api.mjs) instead of in this browser.
 // It offers the same read/snapshot/transact/restore methods as createRepository in rewards.mjs.
 import { newState, validateBackup } from './rewards.mjs';
 
@@ -21,6 +21,7 @@ function expectOk(response) {
 
 export function createCloudRepository({ fetch: send, locks }) {
   let current = newState();
+  let account = null;
   const exclusive = (work) => (locks ? locks.request(LOCK, work) : work());
 
   async function call(method, path, body) {
@@ -44,10 +45,13 @@ export function createCloudRepository({ fetch: send, locks }) {
 
   function accept(data) {
     current = data?.state ? validateBackup(data.state) : newState();
+    if (data?.account) account = data.account;
   }
 
   return {
     read: () => current,
+    // The signed-in account: { username, name, shop, theme }.
+    account: () => account,
     snapshot: () => JSON.stringify(current),
 
     // 'local' when this site has no records server (the shop-computer launchers), else 'signed-out' or 'ready'.
@@ -65,8 +69,8 @@ export function createCloudRepository({ fetch: send, locks }) {
       return 'ready';
     },
 
-    async signIn(password) {
-      const response = await call('POST', '/api/login', { password });
+    async signIn(username, password) {
+      const response = await call('POST', '/api/login', { username, password });
       expectOk(response);
     },
 

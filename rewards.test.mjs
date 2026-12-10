@@ -97,6 +97,7 @@ test('WhatsApp drafts are available only for painters who opted in, and use thei
     id: f.painterId, name: 'Ravi Kumar', phone: '+91-9876543210', whatsapp: false,
   }));
   assert.equal(whatsappDraft(optsOut.state, first.result), null);
+  assert.match(whatsappDraft(second.state, first.result, 'KOLOR N SHINE').text, /purchase at KOLOR N SHINE on/);
 });
 
 test('normalized phones cannot create duplicate painters', async () => {

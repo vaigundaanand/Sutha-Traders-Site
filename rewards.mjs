@@ -294,9 +294,9 @@ export function deleteOrder(data, id) {
   return { result: order };
 }
 
-export function whatsappDraft(data, order) {
+export function whatsappDraft(data, order, shop = 'Sutha Traders') {
   const painter = data.painters.find((entry) => entry.id === order.painterId);
   if (!painter?.whatsapp || order.voided) return null;
-  const text = `Hi ${painter.name}, you earned ${formatPoints(order.points)} reward points on your purchase at Sutha Traders on ${formatDate(order.date)} (${order.number}). Your total is now ${formatPoints(painterBalance(data, painter.id))} points. Thank you!`;
+  const text = `Hi ${painter.name}, you earned ${formatPoints(order.points)} reward points on your purchase at ${shop} on ${formatDate(order.date)} (${order.number}). Your total is now ${formatPoints(painterBalance(data, painter.id))} points. Thank you!`;
   return { text, url: `https://wa.me/${painter.phone}?text=${encodeURIComponent(text)}` };
 }

@@ -1,6 +1,6 @@
-// Postgres storage for the shared records. In production `query` runs on Neon; in tests and the preview, on PGlite.
+// Postgres storage for the online records. In production `query` runs on Neon; in tests and the preview, on PGlite.
 // `query(text, params)` must run one statement and resolve to its rows.
-// All records are one JSON document (the same format as a backup file) in the single portal_data row.
+// Each staff account has its own records: one JSON document (the backup format) in its account_records row.
 
 function randomKey() {
   return [...crypto.getRandomValues(new Uint8Array(32))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -9,26 +9,35 @@ function randomKey() {
 export function createPostgresStore(query) {
   let ready;
 
-  // Creates the tables on first use. Resolves to the random key that, with the staff password, signs sessions.
-  function sessionKey() {
-    ready ??= (async () => {
-      await query('CREATE TABLE IF NOT EXISTS portal_data (id integer PRIMARY KEY CHECK (id = 1), revision integer NOT NULL, data text, updated_at timestamptz NOT NULL DEFAULT now())');
-      await query('CREATE TABLE IF NOT EXISTS daily_copies (day date PRIMARY KEY, revision integer NOT NULL, data text NOT NULL)');
-      await query('CREATE TABLE IF NOT EXISTS login_failures (ip text NOT NULL, at bigint NOT NULL)');
-      await query('CREATE TABLE IF NOT EXISTS settings (name text PRIMARY KEY, value text NOT NULL)');
-      await query('INSERT INTO portal_data (id, revision) VALUES (1, 0) ON CONFLICT (id) DO NOTHING');
-      await query("INSERT INTO settings (name, value) VALUES ('session_key', $1) ON CONFLICT (name) DO NOTHING", [randomKey()]);
-      const [row] = await query("SELECT value FROM settings WHERE name = 'session_key'");
-      return row.value;
-    })().catch((error) => {
-      ready = undefined;
-      throw error;
-    });
-    return ready;
+  async function setUp(firstAccount) {
+    await query('CREATE TABLE IF NOT EXISTS account_records (username text PRIMARY KEY, revision integer NOT NULL, data text, updated_at timestamptz NOT NULL DEFAULT now())');
+    await query('CREATE TABLE IF NOT EXISTS account_daily_copies (username text NOT NULL, day date NOT NULL, revision integer NOT NULL, data text NOT NULL, PRIMARY KEY (username, day))');
+    await query('CREATE TABLE IF NOT EXISTS login_failures (ip text NOT NULL, at bigint NOT NULL)');
+    await query('CREATE TABLE IF NOT EXISTS settings (name text PRIMARY KEY, value text NOT NULL)');
+    // Before accounts, all records were one shared row in portal_data. They move once, to the first account.
+    // portal_data itself is left untouched as a safety copy.
+    await query('CREATE TABLE IF NOT EXISTS portal_data (id integer PRIMARY KEY CHECK (id = 1), revision integer NOT NULL, data text, updated_at timestamptz NOT NULL DEFAULT now())');
+    await query(`INSERT INTO account_records (username, revision, data, updated_at)
+      SELECT $1, revision, data, updated_at FROM portal_data WHERE id = 1 AND data IS NOT NULL
+      ON CONFLICT (username) DO NOTHING`, [firstAccount]);
+    await query("INSERT INTO settings (name, value) VALUES ('session_key', $1) ON CONFLICT (name) DO NOTHING", [randomKey()]);
+    const [row] = await query("SELECT value FROM settings WHERE name = 'session_key'");
+    return row.value;
+  }
+
+  async function ensureRow(username) {
+    await query('INSERT INTO account_records (username, revision) VALUES ($1, 0) ON CONFLICT (username) DO NOTHING', [username]);
   }
 
   return {
-    sessionKey,
+    // Creates the tables on first use and resolves to the random key that, with each password, signs sessions.
+    sessionKey(firstAccount) {
+      ready ??= setUp(firstAccount).catch((error) => {
+        ready = undefined;
+        throw error;
+      });
+      return ready;
+    },
 
     async failures(ip, since) {
       const [row] = await query('SELECT count(*)::integer AS count FROM login_failures WHERE ip = $1 AND at > $2', [ip, since]);
@@ -44,24 +53,25 @@ export function createPostgresStore(query) {
       await query('DELETE FROM login_failures WHERE ip = $1', [ip]);
     },
 
-    async revision() {
-      const [row] = await query('SELECT revision FROM portal_data WHERE id = 1');
-      return row.revision;
+    async revision(username) {
+      const [row] = await query('SELECT revision FROM account_records WHERE username = $1', [username]);
+      return row ? row.revision : 0;
     },
 
-    async load() {
-      const [row] = await query('SELECT revision, data FROM portal_data WHERE id = 1');
-      return { revision: row.revision, state: row.data ? JSON.parse(row.data) : null };
+    async load(username) {
+      const [row] = await query('SELECT revision, data FROM account_records WHERE username = $1', [username]);
+      return { revision: row ? row.revision : 0, state: row?.data ? JSON.parse(row.data) : null };
     },
 
     // Saves only if nobody saved since baseRevision. Also keeps each day's last copy, from the day keepFrom onwards.
-    async save(baseRevision, text, revision, day, keepFrom) {
-      const rows = await query('UPDATE portal_data SET revision = $1, data = $2, updated_at = now() WHERE id = 1 AND revision = $3 RETURNING revision',
-        [revision, text, baseRevision]);
+    async save(username, baseRevision, text, revision, day, keepFrom) {
+      await ensureRow(username);
+      const rows = await query('UPDATE account_records SET revision = $1, data = $2, updated_at = now() WHERE username = $3 AND revision = $4 RETURNING revision',
+        [revision, text, username, baseRevision]);
       if (!rows.length) return false;
-      await query('INSERT INTO daily_copies (day, revision, data) VALUES ($1, $2, $3) ON CONFLICT (day) DO UPDATE SET revision = EXCLUDED.revision, data = EXCLUDED.data',
-        [day, revision, text]);
-      await query('DELETE FROM daily_copies WHERE day < $1', [keepFrom]);
+      await query(`INSERT INTO account_daily_copies (username, day, revision, data) VALUES ($1, $2, $3, $4)
+        ON CONFLICT (username, day) DO UPDATE SET revision = EXCLUDED.revision, data = EXCLUDED.data`, [username, day, revision, text]);
+      await query('DELETE FROM account_daily_copies WHERE username = $1 AND day < $2', [username, keepFrom]);
       return true;
     },
   };
