@@ -1,4 +1,4 @@
-// Cloudflare Worker settings. Secrets (DATABASE_URL, STAFF_PASSWORD) are set in the Cloudflare dashboard, not here.
+// Cloudflare Worker settings. Secrets (DATABASE_URL, STAFF_ACCOUNTS) are set in the Cloudflare dashboard, not here.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sutha-traders-rewards",
@@ -8,5 +8,7 @@
     "directory": ".",
     "binding": "ASSETS"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Deploys from GitHub keep values set in the dashboard. Save DATABASE_URL and STAFF_ACCOUNTS as type Secret.
+  "keep_vars": true
 }
