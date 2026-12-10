@@ -2,7 +2,7 @@
 
 ## Status
 
-The first working version is in the Sutha Traders workspace. Start with `index.html`. Use the earlier preview pages as design references. The portal has passed Node and Chromium checks. The shop Mac smoke test remains to be confirmed, and the real paint catalogue is pending. The workspace is a local Git repository (branch `main`), and it is pushed to GitHub (`vaigundaanand/Sutha-Traders-Site-`). The app runs two ways: locally on the shop computer with records in Chrome, or online as a Cloudflare Worker with records shared through Neon Postgres (see **Online version**). The online version passed local tests but has not yet been deployed.
+The first working version is in the Sutha Traders workspace. Start with `index.html`. Use the earlier preview pages as design references. The portal has passed Node and Chromium checks. The shop Mac smoke test remains to be confirmed, and the real paint catalogue is pending. The workspace is a local Git repository (branch `main`), and it is pushed to GitHub (`vaigundaanand/Sutha-Traders-Site`). The app runs two ways: locally on the shop computer with records in Chrome, or online as a Cloudflare Worker with records shared through Neon Postgres (see **Online version**). The online version passed local tests but has not yet been deployed.
 
 ## Agreed scope
 
@@ -78,7 +78,7 @@ Records are one JSON document (the backup format) in the Neon table `portal_data
 ### One-time setup
 
 1. **Neon.** Create a free account at neon.tech and a project (choose the region nearest the shop). Open **Connect** and copy the connection string (`postgresql://…`). Treat it like a password.
-2. **Cloudflare.** Create a free account. Go to **Workers & Pages → Create → Import a repository**, connect GitHub, and choose `Sutha-Traders-Site-`. Keep the project name `sutha-traders-rewards` (it must match `wrangler.jsonc`). Set the build command to `npm ci` and the deploy command to `npx wrangler deploy`. Deploy.
+2. **Cloudflare.** Create a free account. Go to **Workers & Pages → Create → Import a repository**, connect GitHub, and choose `Sutha-Traders-Site`. Keep the project name `sutha-traders-rewards` (it must match `wrangler.jsonc`). Set the build command to `npm ci` and the deploy command to `npx wrangler deploy`. Deploy.
 3. In the Worker, open **Settings → Variables and Secrets** and add two **Secrets**: `DATABASE_URL` (the Neon string) and `STAFF_PASSWORD` (the shop password, 12+ characters, not used anywhere else). Deploy again if asked.
 4. Open the `…workers.dev` address, sign in, and use **Backup → Restore** with a backup from the old address. The tables are created on first sign-in.
 5. Remove or pause the old Vercel project so staff use one address.
