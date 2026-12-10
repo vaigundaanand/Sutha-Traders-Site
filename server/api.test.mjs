@@ -10,13 +10,13 @@ function setup() {
   const env = { store: createPgliteStore(), password: PASSWORD };
   let cookie = '';
   async function call(method, path, body, { now, ip = '203.0.113.7', type = 'application/json' } = {}) {
-    const headers = { 'CF-Connecting-IP': ip };
+    const headers = {};
     if (cookie) headers.Cookie = cookie;
     if (body !== undefined) headers['Content-Type'] = type;
     const request = new Request(`https://rewards.example${path}`, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const response = await handleApi(request, env, now);
+    const response = await handleApi(request, { ...env, ip }, now);
     const setCookie = response.headers.get('Set-Cookie');
     if (setCookie) cookie = setCookie.split(';')[0];
     const text = await response.text();

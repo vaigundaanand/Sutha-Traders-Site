@@ -73,8 +73,7 @@ function indiaDate(time) {
   return new Date(time + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-async function signIn(request, store, password, secret, now) {
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+async function signIn(request, store, password, secret, now, ip) {
   if (await store.failures(ip, now - FAILURE_WINDOW) >= MAX_FAILURES) {
     return json(429, { error: 'Too many wrong passwords. Wait 15 minutes, then try again.' });
   }
@@ -111,7 +110,8 @@ async function saveRecords(request, store, now) {
 }
 
 // `store` comes from createPostgresStore in server/store.mjs. `password` is the shared staff password.
-export async function handleApi(request, { store, password }, now = Date.now()) {
+// `ip` is the visitor's address as the host reports it; wrong passwords are counted per address.
+export async function handleApi(request, { store, password, ip = 'unknown' }, now = Date.now()) {
   if (!store || !password) {
     return json(500, { error: 'The online records are not set up yet. Add the DATABASE_URL and STAFF_PASSWORD secrets in Cloudflare.' });
   }
@@ -119,7 +119,7 @@ export async function handleApi(request, { store, password }, now = Date.now()) 
     const secret = `${await store.sessionKey()}:${password}`;
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname}`;
-    if (route === 'POST /api/login') return await signIn(request, store, password, secret, now);
+    if (route === 'POST /api/login') return await signIn(request, store, password, secret, now, ip);
     if (route === 'POST /api/logout') return empty(204, { 'Set-Cookie': `${COOKIE}=; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0` });
     if (url.pathname !== '/api/data') return json(404, { error: 'Not found.' });
     if (!await isSignedIn(request, secret, now)) return json(401, { error: 'Sign in to continue.' });

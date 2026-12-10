@@ -30,7 +30,7 @@ createServer(async (request, response) => {
   if (url.pathname.startsWith('/api/')) {
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) if (typeof value === 'string') headers.set(name, value);
-    result = await handleApi(new Request(url, { method: request.method, headers, body: await body(request) }), { store, password });
+    result = await handleApi(new Request(url, { method: request.method, headers, body: await body(request) }), { store, password, ip: request.socket.remoteAddress });
   } else {
     const file = normalize(join(root, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
     const allowed = file.startsWith(root) && !file.slice(root.length).split(sep).some((part) => part.startsWith('.') || part === 'node_modules' || part === 'server');

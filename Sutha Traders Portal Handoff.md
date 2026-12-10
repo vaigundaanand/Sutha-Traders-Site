@@ -2,7 +2,7 @@
 
 ## Status
 
-The first working version is in the Sutha Traders workspace. Start with `index.html`. Use the earlier preview pages as design references. The portal has passed Node and Chromium checks. The shop Mac smoke test remains to be confirmed, and the real paint catalogue is pending. The workspace is a local Git repository (branch `main`), and it is pushed to GitHub (`vaigundaanand/Sutha-Traders-Site`). The app runs two ways: locally on the shop computer with records in Chrome, or online as a Cloudflare Worker with records shared through Neon Postgres (see **Online version**). The online version passed local tests but has not yet been deployed.
+The first working version is in the Sutha Traders workspace. Start with `index.html`. Use the earlier preview pages as design references. The portal has passed Node and Chromium checks. The shop Mac smoke test remains to be confirmed, and the real paint catalogue is pending. The workspace is a local Git repository (branch `main`), and it is pushed to GitHub (`vaigundaanand/Sutha-Traders-Site`). The app runs two ways: locally on the shop computer with records in Chrome, or online as a Cloudflare Worker with records shared through Neon Postgres (see **Online version**). Cloudflare replaces the earlier Vercel site (`https://suthatraderssite.vercel.app`), which only serves the browser-storage version. The online version passed local tests and an end-to-end test against a Neon test branch.
 
 ## Agreed scope
 
@@ -29,6 +29,8 @@ Paths are relative to the project workspace.
 | `cloud-repository.mjs` | Online records in the browser. Loads and saves through `/api/data` and re-applies a change when another device saved first. When the site has no server (the launchers), the portal uses browser storage instead. |
 | `server/api.mjs` | Server rules: staff sign-in, sessions, wrong-password lockout, and saving only on top of the latest revision. |
 | `server/store.mjs` | Postgres tables and queries. Creates its tables on first use. |
+| `server/neon-store.mjs` | Connects the Postgres store to Neon for the Worker. |
+| `neon.ts`, `.neon` (ignored), `.env.local` (ignored) | Neon project link (`small-surf-94473756`) and local connection details. `.env.local` points at the **production** branch. |
 | `server/worker.mjs`, `wrangler.jsonc`, `.assetsignore` | Cloudflare Worker that serves the portal and runs `/api/*` on Neon. `.assetsignore` keeps the server code, tests, docs, and launchers off the public site. |
 | `server/preview.mjs`, `server/pglite-store.mjs` | `npm run preview`: the online version on this computer, with Postgres running in PGlite. |
 | `package.json` | npm packages (Neon driver; PGlite and Wrangler for tests and deploys) and the `test`, `preview`, and `check-deploy` scripts. |
@@ -73,15 +75,16 @@ The Windows screens use the Segoe UI font instead of Avenir Next; layout and beh
 
 ## Online version (Cloudflare + Neon)
 
-Records are one JSON document (the backup format) in the Neon table `portal_data`. The Worker checks it on every save, and a save succeeds only on top of the latest revision. When two devices save at once, the second device reloads the newer records and applies its change again. Each day's last version is kept in `daily_copies` for 30 days. Staff sign in with one shared password. Sessions last 30 days, and 10 wrong passwords from one address lock sign-in for 15 minutes.
+Records are one JSON document (the backup format) in the Neon table `portal_data`. The server checks it on every save, and a save succeeds only on top of the latest revision. When two devices save at once, the second device reloads the newer records and applies its change again. Each day's last version is kept in `daily_copies` for 30 days. Staff sign in with one shared password. Sessions last 30 days, and 10 wrong passwords from one address lock sign-in for 15 minutes.
 
 ### One-time setup
 
 1. **Neon.** Create a free account at neon.tech and a project (choose the region nearest the shop). Open **Connect** and copy the connection string (`postgresql://…`). Treat it like a password.
 2. **Cloudflare.** Create a free account. Go to **Workers & Pages → Create → Import a repository**, connect GitHub, and choose `Sutha-Traders-Site`. Keep the project name `sutha-traders-rewards` (it must match `wrangler.jsonc`). Set the build command to `npm ci` and the deploy command to `npx wrangler deploy`. Deploy.
 3. In the Worker, open **Settings → Variables and Secrets** and add two **Secrets**: `DATABASE_URL` (the Neon string) and `STAFF_PASSWORD` (the shop password, 12+ characters, not used anywhere else). Deploy again if asked.
-4. Open the `…workers.dev` address, sign in, and use **Backup → Restore** with a backup from the old address. The tables are created on first sign-in.
-5. Remove or pause the old Vercel project so staff use one address.
+4. Before switching, download a backup on the old Vercel site (**Backup → Download JSON backup**) in every browser that holds real records.
+5. Open the `…workers.dev` address, sign in, and use **Backup → Restore** with that file. The tables are created on first sign-in.
+6. Remove or pause the old Vercel project so staff use one address.
 
 ### Running it
 
