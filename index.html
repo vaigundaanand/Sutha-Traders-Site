@@ -9,6 +9,15 @@
   <script type="module" src="portal.mjs"></script>
 </head>
 <body>
+<div class="loading" id="loading" role="status" aria-live="polite">
+  <div class="loading-mark">
+    <img id="loading-logo" src="sudha-traders-logo.png" alt="Sudha Traders" width="944" height="870" hidden>
+    <span class="loading-shop" id="loading-shop" hidden></span>
+    <small class="loading-place" id="loading-place" hidden></small>
+  </div>
+  <span class="loading-spinner" aria-hidden="true"></span>
+  <p>Loading your records…</p>
+</div>
 <header class="site-header">
   <div class="wrap header">
     <a class="brand" href="#new-order" aria-label="Painter rewards home">

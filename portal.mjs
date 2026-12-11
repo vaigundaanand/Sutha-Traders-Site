@@ -41,6 +41,7 @@ const headingTime = new Intl.DateTimeFormat('en-IN', {
 const pages = [...document.querySelectorAll('.page')];
 const BOARD_SIZE = 10;
 const REFRESH_EVERY = 20000;
+const LAST_SHOP = 'sutha-traders-last-shop';
 const signinForm = $('#signin-form');
 const signOutButton = $('#sign-out');
 const portalNav = $('nav[aria-label="Portal"]');
@@ -888,6 +889,7 @@ function showSignIn(message = '') {
 // Shows whose records these are: colours, shop name, and the logo for Sutha Traders only.
 function showAccount(account) {
   if (!account) return;
+  rememberShop(account);
   shopName = account.shop;
   document.documentElement.dataset.theme = account.theme;
   const place = account.location ? `${account.shop}, ${account.location}` : account.shop;
@@ -900,6 +902,40 @@ function showAccount(account) {
   $('#shop-location').hidden = !account.location;
   $('#account-label').textContent = `Signed in as ${account.name}`;
   $('#account-label').hidden = false;
+}
+
+// The loading screen shows the shop last signed in on this device, before the server answers.
+// Only the shop name, place, and colours are kept: nothing private.
+function rememberShop({ shop, location, theme }) {
+  try {
+    window.localStorage.setItem(LAST_SHOP, JSON.stringify({ shop, location, theme }));
+  } catch {
+    // Storage may be blocked; the loading screen then shows the Sutha Traders logo.
+  }
+}
+
+function showLoading() {
+  let last = {};
+  try {
+    last = JSON.parse(window.localStorage.getItem(LAST_SHOP)) || {};
+  } catch {
+    // Nothing saved yet.
+  }
+  const shop = typeof last.shop === 'string' && last.shop ? last.shop : 'Sutha Traders';
+  if (typeof last.theme === 'string') document.documentElement.dataset.theme = last.theme;
+  const ownLogo = shop.toLowerCase() === 'sutha traders';
+  $('#loading-logo').hidden = !ownLogo;
+  $('#loading-shop').hidden = ownLogo;
+  $('#loading-shop').textContent = shop;
+  $('#loading-place').textContent = typeof last.location === 'string' ? last.location : '';
+  $('#loading-place').hidden = !$('#loading-place').textContent;
+}
+
+function hideLoading() {
+  const cover = $('#loading');
+  cover.classList.add('done');
+  cover.setAttribute('aria-hidden', 'true');
+  window.setTimeout(() => { cover.hidden = true; }, 300);
 }
 
 async function openRecords() {
@@ -965,6 +1001,7 @@ async function start() {
   else await openRecords();
 }
 
+showLoading();
 selectPage();
 window.addEventListener('hashchange', selectPage);
-start().catch(fatal);
+start().catch(fatal).finally(hideLoading);
