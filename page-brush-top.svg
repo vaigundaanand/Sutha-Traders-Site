@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 320">
+  <!-- Broad brush sweeps for the sign-in page background. Used as a mask, so the page fills them with the shop's colour. -->
+  <defs>
+    <filter id="rough" x="-10%" y="-30%" width="120%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.04" numOctaves="3" seed="11" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="60" xChannelSelector="R" yChannelSelector="G" result="edge"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.004 0.14" numOctaves="2" seed="5" result="streaks"/>
+      <feColorMatrix in="streaks" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.4" result="bristles"/>
+      <feComposite in="edge" in2="bristles" operator="in"/>
+    </filter>
+  </defs>
+  <g fill="#000" filter="url(#rough)">
+    <path d="M40 92 C60 52 160 46 300 40 C450 34 560 26 700 20 L700 170 C560 178 420 184 290 190 C170 194 70 198 50 176 C32 156 28 120 40 92 Z" opacity=".9"/>
+    <path d="M200 236 C220 214 300 210 400 206 C520 202 610 198 700 194 L700 276 C600 284 500 288 400 292 C310 295 230 298 210 282 C194 268 190 250 200 236 Z" opacity=".55"/>
+  </g>
+</svg>
