@@ -1,4 +1,5 @@
 :root {
+  --page-pattern: url("bg-splatter-navy.svg");
   color-scheme: light;
   --navy: #142b59;
   --hero-start: #142b59;
@@ -37,6 +38,7 @@
 }
 /* Each account's colours (data-theme on <html>, set after sign-in). Navy & coral is the default above. */
 [data-theme="teal"] {
+  --page-pattern: url("bg-splatter-teal.svg");
   --navy: #0b5c64;
   --hero-start: #087f8c;
   --hero-end: #12636c;
@@ -63,6 +65,7 @@
   --shadow-menu: 0 14px 34px #0c3a3f2b, 0 2px 6px #0c3a3f14;
 }
 [data-theme="plum"] {
+  --page-pattern: url("bg-splatter-plum.svg");
   --navy: #5a2c5c;
   --hero-start: #703b72;
   --hero-end: #965a99;
@@ -166,12 +169,10 @@ nav a[aria-current] { background: var(--navy); color: white; }
 .nav-button .icon { width: 18px; height: 18px; }
 .signin-card { max-width: 440px; margin: clamp(24px, 8vh, 80px) auto; }
 .signin-hero + .signin-card { margin-top: clamp(8px, 3vh, 28px); }
-/* Behind every page: broad brush sweeps in the shop's colour, top right and bottom left. */
+/* Behind every page: a pale wash of diagonal brush strokes and paint splatter, in the shop's colours. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--hero-start); opacity: .16;
-  -webkit-mask: url("page-brush-top.svg") right -2vw top 10px / min(720px, 85vw) auto no-repeat, url("page-brush-bottom.svg") left bottom / min(720px, 85vw) auto no-repeat;
-  mask: url("page-brush-top.svg") right -2vw top 10px / min(720px, 85vw) auto no-repeat, url("page-brush-bottom.svg") left bottom / min(720px, 85vw) auto no-repeat;
+  background: var(--page-pattern) center / cover no-repeat; opacity: .22;
 }
 
 /* Page banners: the shop's colours, with the painter on New order */
