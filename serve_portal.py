@@ -27,6 +27,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
         '.json': 'application/json',
         '.png': 'image/png',
         '.jpg': 'image/jpeg',
+        '.webp': 'image/webp',
     }
 
     def log_message(self, format, *args):

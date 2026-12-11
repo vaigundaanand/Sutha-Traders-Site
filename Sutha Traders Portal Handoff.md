@@ -36,7 +36,7 @@ Paths are relative to the project workspace.
 | `package.json` | npm packages (Neon driver; PGlite and Wrangler for tests and deploys) and the `test`, `preview`, and `check-deploy` scripts. |
 | `rewards.test.mjs`, `order-helpers.test.mjs`, `cloud-repository.test.mjs`, `server/api.test.mjs` | Automated tests for points, purchase history, retries, cancellations, consent, backup integrity, search, quick litres, points summaries, sign-in, and two devices saving at once. |
 | `docs/superpowers/specs/` | Design notes for the novice-friendly screens (2026-12-10). |
-| `sudha-traders-logo.png` and `painter-colour-hero.jpg` | User-supplied logo and the original ImageGen photo used by the working portal. |
+| `sudha-traders-logo.png`, `painter-banner-1200.webp`, `painter-banner-600.webp` | User-supplied logo, and the painter cutout from the user's design pack (design 04) shown in the New order banner. `painter-colour-hero.jpg` is the earlier banner photo, now used only by the design pages. |
 | `design-options.html` and `rewards-preview.html` | Earlier design gallery and interactive preview. The gallery contains five layout concepts and two visual themes. The preview uses sample data. |
 
 ## Storage and business rules
@@ -66,7 +66,7 @@ All 31 tests passed (10 Dec 2026). The server tests run real Postgres SQL in PGl
 Not yet run on a Windows machine: written and tested on a Mac only (the server script, its file types, and the port-in-use message).
 
 1. **Install Python 3 once** from https://www.python.org/downloads/. In the installer, tick **Add python.exe to PATH**, then click **Install Now**. If Python is missing, the launcher says so.
-2. **Copy these files into one folder** on the Windows computer (for example `Documents\Sutha Traders Portal`): `index.html`, `portal.css`, `portal.mjs`, `rewards.mjs`, `order-helpers.mjs`, `combobox.mjs`, `sudha-traders-logo.png`, `painter-colour-hero.jpg`, `Start Portal.bat`, `serve_portal.py`. The other files (tests, design pages, docs, `.git`) aren't needed to run it.
+2. **Copy these files into one folder** on the Windows computer (for example `Documents\Sutha Traders Portal`): `index.html`, `portal.css`, `portal.mjs`, `rewards.mjs`, `order-helpers.mjs`, `combobox.mjs`, `sudha-traders-logo.png`, `painter-banner-1200.webp`, `painter-banner-600.webp`, `Start Portal.bat`, `serve_portal.py`. The other files (tests, design pages, docs, `.git`) aren't needed to run it.
 3. **Double-click `Start Portal.bat`.** A black window opens and Chrome opens at `http://127.0.0.1:8765/`. Keep the window open while using the portal, and close it to stop. If Windows shows "Windows protected your PC", choose **More info → Run anyway**.
 4. **Move existing records**: on the old computer use **Backup → Download JSON backup**; on Windows use **Backup → Restore** with that file. From then on, record orders on one computer only, because each computer and browser keeps its own records.
 5. Run the Launch and verify checks above on Windows before entering real data.

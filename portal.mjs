@@ -186,7 +186,6 @@ function showPainterSearch() {
   painterPicker.hidden = false;
   newPainter.hidden = true;
   painterChosen.hidden = true;
-  $('#painter-step-number').textContent = '1';
   $('#painter-step-number').classList.remove('done');
 }
 
@@ -212,7 +211,6 @@ function choosePainter(id) {
   painterPicker.hidden = true;
   newPainter.hidden = true;
   painterChosen.hidden = false;
-  $('#painter-step-number').textContent = '✓';
   $('#painter-step-number').classList.add('done');
   renderChosenPainter();
   updateOrderSummary();
@@ -900,7 +898,8 @@ function showAccount(account) {
   $('#shop-badge').textContent = account.shop;
   $('#shop-location').textContent = account.location || '';
   $('#shop-location').hidden = !account.location;
-  $('#account-label').textContent = `Signed in as ${account.name}`;
+  $('#account-avatar').textContent = account.name.trim().charAt(0).toUpperCase();
+  $('#account-name').textContent = account.name;
   $('#account-label').hidden = false;
 }
 

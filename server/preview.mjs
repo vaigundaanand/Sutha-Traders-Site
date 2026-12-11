@@ -18,9 +18,9 @@ const accounts = process.env.STAFF_ACCOUNTS || JSON.stringify([
 const store = createPgliteStore(join(root, '.preview-data'));
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript',
-  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
 };
-const served = new Set(['.html', '.css', '.mjs', '.png', '.jpg', '.svg']);
+const served = new Set(['.html', '.css', '.mjs', '.png', '.jpg', '.webp', '.svg']);
 
 async function body(request) {
   const chunks = [];
