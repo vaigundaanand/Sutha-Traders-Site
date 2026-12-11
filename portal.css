@@ -172,7 +172,7 @@ nav a[aria-current] { background: var(--navy); color: white; }
 /* Behind every page: a pale wash of diagonal brush strokes and paint splatter, in the shop's colours. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--page-pattern) center / cover no-repeat; opacity: .22;
+  background: var(--page-pattern) center / cover no-repeat; opacity: .4;
 }
 
 /* Page banners: the shop's colours, with the painter on New order */
@@ -182,7 +182,7 @@ body::before {
   overflow: hidden;
   border-radius: var(--radius-card);
   background:
-    url("banner-brush.svg") center / cover no-repeat,
+    url("banner-splatter.svg") center / cover no-repeat,
     linear-gradient(115deg, var(--hero-start), var(--hero-end));
   color: white;
 }
@@ -627,18 +627,18 @@ td.strong { font-weight: 750; }
 .ready .page:not([hidden]) :is(.page-heading, .card, .page > .table-wrap, .management-grid .table-wrap) {
   animation: rise-in .34s cubic-bezier(.2, .7, .3, 1) backwards;
 }
-/* The big banner's colours, glow and brush strokes drift slowly behind the title. */
+/* The big banner's colours and glow drift slowly; its brush splatter slides along the strokes. */
 .hero {
   background:
-    url("banner-brush.svg") no-repeat,
+    url("banner-splatter.svg") 0 0 / 760px auto repeat,
     radial-gradient(60% 90% at 70% 40%, #ffffff22, transparent 70%),
     linear-gradient(115deg, var(--hero-start), var(--hero-end) 45%, var(--hero-start) 100%);
-  background-size: 112% 112%, 140% 140%, 250% 100%;
+  background-size: 760px auto, 140% 140%, 250% 100%;
 }
 @keyframes banner-drift {
-  0% { background-position: 0% 0%, 0% 50%, 0% 50%; }
-  50% { background-position: 60% 50%, 100% 30%, 60% 50%; }
-  100% { background-position: 100% 100%, 40% 80%, 100% 50%; }
+  0% { background-position: 0 0, 0% 50%, 0% 50%; }
+  50% { background-position: 380px -237px, 100% 30%, 60% 50%; }
+  100% { background-position: 760px -475px, 40% 80%, 100% 50%; }
 }
 .ready .page:not([hidden]) .hero {
   animation: rise-in .34s cubic-bezier(.2, .7, .3, 1) backwards, banner-drift 14s ease-in-out infinite alternate;
