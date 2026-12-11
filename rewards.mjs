@@ -294,6 +294,12 @@ export function deleteOrder(data, id) {
   return { result: order };
 }
 
+export function balanceWhatsappDraft(data, painter, shop = 'Sutha Traders') {
+  if (!painter?.whatsapp) return null;
+  const text = `Hi ${painter.name}, you have ${formatPoints(painterBalance(data, painter.id))} reward points at ${shop}. Thank you!`;
+  return { text, url: `https://wa.me/${painter.phone}?text=${encodeURIComponent(text)}` };
+}
+
 export function whatsappDraft(data, order, shop = 'Sutha Traders') {
   const painter = data.painters.find((entry) => entry.id === order.painterId);
   if (!painter?.whatsapp || order.voided) return null;

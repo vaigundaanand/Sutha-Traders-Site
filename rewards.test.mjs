@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   STORAGE_KEY, createRepository, parseBackup, saveProduct, setProductArchived, savePainter,
-  createOrder, voidOrder, deleteOrder, painterBalance, whatsappDraft, normalizePhone,
+  createOrder, voidOrder, deleteOrder, painterBalance, whatsappDraft, balanceWhatsappDraft, normalizePhone,
 } from './rewards.mjs';
 
 function makeStorage() {
@@ -98,6 +98,20 @@ test('WhatsApp drafts are available only for painters who opted in, and use thei
   }));
   assert.equal(whatsappDraft(optsOut.state, first.result), null);
   assert.match(whatsappDraft(second.state, first.result, 'KOLOR N SHINE').text, /purchase at KOLOR N SHINE on/);
+});
+
+test('a painter who opted in can be sent their points balance on WhatsApp from the painters list', async () => {
+  const f = await fixture();
+  const saved = await f.repository.transact((draft) => createOrder(draft, purchase(f)));
+  const painter = saved.state.painters.find((entry) => entry.id === f.painterId);
+  const message = balanceWhatsappDraft(saved.state, painter, 'KOLOR N SHINE');
+  assert.equal(message.text, 'Hi Ravi Kumar, you have 24.5 reward points at KOLOR N SHINE. Thank you!');
+  assert.equal(new URL(message.url).pathname, '/919876543210');
+  assert.equal(new URL(message.url).searchParams.get('text'), message.text);
+  const optsOut = await f.repository.transact((draft) => savePainter(draft, {
+    id: f.painterId, name: 'Ravi Kumar', phone: '98765 43210', whatsapp: false,
+  }));
+  assert.equal(balanceWhatsappDraft(optsOut.state, optsOut.state.painters[0]), null);
 });
 
 test('normalized phones cannot create duplicate painters', async () => {

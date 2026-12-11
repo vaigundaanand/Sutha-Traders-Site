@@ -449,6 +449,8 @@ details form { margin-top: 15px; }
 .button.inline { min-height: 0; padding: 0 4px; font-size: .9rem; text-decoration: underline; }
 .button.whatsapp { background: #1f7a4d; color: white; }
 .button.whatsapp:hover { background: #17603c; }
+.button.icon-only { display: inline-grid; place-items: center; width: 44px; min-width: 44px; padding: 0; }
+.button.icon-only .icon { width: 22px; height: 22px; }
 
 /* Type-to-find lists */
 .combo { position: relative; }

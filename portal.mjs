@@ -1,6 +1,6 @@
 import {
   STORAGE_KEY, createRepository, parseBackup, saveProduct, setProductArchived, savePainter,
-  createOrder, voidOrder, deleteOrder, whatsappDraft, toHundredths,
+  createOrder, voidOrder, deleteOrder, whatsappDraft, balanceWhatsappDraft, toHundredths,
   today, formatDate, formatQuantity, formatPoints,
 } from './rewards.mjs';
 import {
@@ -96,6 +96,23 @@ function action(label, type, id, className = 'button text') {
 function link(label, target, className = 'button text') {
   const anchor = element('a', label, className);
   anchor.href = target;
+  return anchor;
+}
+
+// A green WhatsApp icon button that opens a ready-typed message in WhatsApp.
+function whatsappButton(url, label) {
+  const anchor = link('', url, 'button whatsapp icon-only');
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.setAttribute('aria-label', label);
+  anchor.title = label;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '#i-whatsapp');
+  svg.append(use);
+  anchor.append(svg);
   return anchor;
 }
 
@@ -491,6 +508,8 @@ function renderPainters() {
     cell(row, formatLastPurchase(summary.lastPurchase, today()), { numeric: true });
     const actions = element('div', undefined, 'actions');
     actions.append(action('Edit', 'edit', painter.id), action('History', 'history', painter.id));
+    const draft = balanceWhatsappDraft(state, painter, shopName);
+    if (draft) actions.append(whatsappButton(draft.url, `Send ${painter.name} their points on WhatsApp`));
     cell(row).append(actions);
     painterList.append(row);
   }  labelCells(painterList);
