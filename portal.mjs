@@ -42,6 +42,11 @@ const pages = [...document.querySelectorAll('.page')];
 const BOARD_SIZE = 10;
 const REFRESH_EVERY = 20000;
 const LAST_SHOP = 'sutha-traders-last-shop';
+// A painter whose total passes a multiple of this many points gets a short celebration.
+const REWARD_MILESTONE = 500;
+const COUNT_MS = 420;
+const CELEBRATE_MS = 1400;
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const signinForm = $('#signin-form');
 const signOutButton = $('#sign-out');
 const portalNav = $('nav[aria-label="Portal"]');
@@ -291,7 +296,7 @@ function updateOrderSummary() {
     total += points;
   }
   orderLinesWrap.hidden = orderLines.rows.length === 0;
-  $('#order-points').value = formatPoints(total);
+  countPoints(total);
   const painter = state?.painters.find((entry) => entry.id === chosenPainterId);
   const balance = painter ? summaryFor(painter.id).total : 0;
   $('#previous-balance-label').textContent = painter ? `${painter.name} has now` : 'Painter has now';
@@ -299,6 +304,67 @@ function updateOrderSummary() {
   $('#updated-balance').textContent = painter ? formatPoints(balance + total) : '—';
   const date = orderForm.elements.date.value;
   $('#date-text').textContent = date === today() ? 'Today' : (date ? formatDate(date) : 'Not set');
+}
+
+// Counts the order's points up (or down) to the new total instead of jumping.
+let shownPoints = 0;
+let countFrame = 0;
+function countPoints(target) {
+  const output = $('#order-points');
+  window.cancelAnimationFrame(countFrame);
+  const from = shownPoints;
+  if (from === target || calm()) {
+    shownPoints = target;
+    output.value = formatPoints(target);
+    output.removeAttribute('aria-busy');
+    return;
+  }
+  if (target > from) {
+    const box = output.closest('.amount');
+    box.classList.remove('bump');
+    void box.offsetWidth;
+    box.classList.add('bump');
+  }
+  // Screen readers hear only the final number.
+  output.setAttribute('aria-busy', 'true');
+  const start = window.performance.now();
+  const step = (time) => {
+    const done = Math.min(1, (time - start) / COUNT_MS);
+    // In between, whole points only; the last frame shows the exact total.
+    shownPoints = done === 1 ? target : Math.round((from + (target - from) * (1 - (1 - done) ** 3)) / 10000) * 10000;
+    output.value = formatPoints(shownPoints);
+    if (done < 1) countFrame = window.requestAnimationFrame(step);
+    else output.removeAttribute('aria-busy');
+  };
+  countFrame = window.requestAnimationFrame(step);
+}
+
+function celebrate() {
+  if (calm()) return;
+  const colours = ['#ffbf26', '#1d4fd8', '#ff6b6b', '#2e7d4a', '#ff93a6', '#12a3b4'];
+  const burst = element('div', undefined, 'confetti');
+  burst.setAttribute('aria-hidden', 'true');
+  for (let index = 0; index < 70; index += 1) {
+    const piece = element('i');
+    piece.style.setProperty('--x', `${Math.random() * 100}vw`);
+    piece.style.setProperty('--drift', `${(Math.random() - .5) * 30}vw`);
+    piece.style.setProperty('--spin', `${(Math.random() - .5) * 1440}deg`);
+    piece.style.setProperty('--delay', `${Math.random() * 250}ms`);
+    piece.style.setProperty('--time', `${900 + Math.random() * 450}ms`);
+    piece.style.background = colours[index % colours.length];
+    burst.append(piece);
+  }
+  document.body.append(burst);
+  window.setTimeout(() => burst.remove(), CELEBRATE_MS + 300);
+}
+
+function savedCheck() {
+  const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  mark.setAttribute('viewBox', '0 0 52 52');
+  mark.setAttribute('class', 'saved-check');
+  mark.setAttribute('aria-hidden', 'true');
+  mark.innerHTML = '<circle cx="26" cy="26" r="23"/><path d="m15 27 7 7 15-16"/>';
+  return mark;
 }
 
 function resetOrder() {
@@ -336,12 +402,22 @@ function showSaved(order) {
     actions.append(whatsapp);
   }
   actions.append(action('View order', 'view', order.id, 'button outline'), action('Start next order', 'next', undefined, 'button outline'));
+  const title = element('p', `Saved ${order.number} — ${order.painterName} earned ${formatPoints(order.points)} points`, 'saved-title');
+  title.prepend(savedCheck());
+  const step = REWARD_MILESTONE * 10000;
+  const reached = Math.floor(summary.total / step);
+  const milestone = reached > Math.floor((summary.total - order.points) / step);
   orderSaved.replaceChildren(
-    element('p', `✓ Saved ${order.number} — ${order.painterName} earned ${formatPoints(order.points)} points`, 'saved-title'),
+    title,
     element('p', `${order.painterName} now has ${formatPoints(summary.total)} points.`),
+    ...(milestone ? [element('p', `Milestone! ${order.painterName} has passed ${formatPoints(reached * step)} points.`, 'milestone')] : []),
     actions,
   );
   orderSaved.hidden = false;
+  orderSaved.classList.remove('appear');
+  void orderSaved.offsetWidth;
+  orderSaved.classList.add('appear');
+  if (milestone) celebrate();
 }
 
 // Painters' points

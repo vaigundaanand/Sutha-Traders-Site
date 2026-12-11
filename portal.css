@@ -185,7 +185,12 @@ nav a[aria-current] { background: var(--navy); color: white; }
   min-height: 210px;
   margin-bottom: 22px;
 }
-.hero img { width: 100%; height: 100%; max-height: 230px; align-self: end; object-fit: contain; object-position: left bottom; }
+.hero-art { position: relative; align-self: end; max-width: 690px; }
+.hero-art img { display: block; width: 100%; height: auto; }
+/* The painter stays still; the blue stroke beyond the roller is painted on when the page opens. */
+.hero-painter { clip-path: inset(0 51% 0 0); }
+.hero-stroke { position: absolute; inset: 0; clip-path: inset(0 0 0 49%); animation: paint-on .9s cubic-bezier(.35, .1, .25, 1) .2s backwards; }
+@keyframes paint-on { from { clip-path: inset(0 51% 0 49%); } }
 .hero-copy { display: grid; align-content: center; gap: 12px; padding: clamp(20px, 3vw, 40px); }
 .hero-copy p, .page-heading p { color: #ffffffdb; }
 .hero h1::after, .page-heading h1::after {
@@ -390,7 +395,7 @@ details form { margin-top: 15px; }
   .account-label { margin-inline-start: 0; }
   #sign-out { margin-inline-start: auto; }
   .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .hero img { order: 2; height: 130px; object-position: left bottom; }
+  .hero-art { order: 2; width: min(100%, 420px); }
   .hero-copy { padding-block-end: 4px; }
   .account-label { margin-inline-start: 0; }
 }
@@ -602,4 +607,55 @@ td.strong { font-weight: 750; }
 @media (prefers-reduced-motion: reduce) {
   .loading { transition: none; }
   .loading-spinner { animation-duration: 2.4s; }
+}
+
+/* Motion: cards rise in, buttons respond, points count, saves confirm, milestones celebrate. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+.page:not([hidden]) :is(.hero, .page-heading, .card, .page > .table-wrap, .management-grid .table-wrap) {
+  animation: rise-in .34s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+.page:not([hidden]) .order-steps > .card:nth-child(2) { animation-delay: 70ms; }
+.page:not([hidden]) .summary { animation-delay: 140ms; }
+.page:not([hidden]) .points-board, .page:not([hidden]) .management-grid > :last-child, .page:not([hidden]) .backup-grid > :last-child { animation-delay: 210ms; }
+
+.button, .nav-button, .quick button, .remove, nav a, .account-label {
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .15s ease;
+}
+.button:hover:not(:disabled), .nav-button:hover { transform: translateY(-1px); box-shadow: 0 6px 14px #17213a1f; }
+.button.text:hover:not(:disabled) { box-shadow: none; }
+.button:active:not(:disabled), .nav-button:active, .quick button:active, .remove:active:not(:disabled) { transform: scale(.97); box-shadow: none; }
+nav a[aria-current] { box-shadow: 0 4px 12px #17213a26; }
+.step-icon { transition: background-color .2s ease, color .2s ease; }
+.step-icon.done .done-icon { animation: pop .3s cubic-bezier(.3, 1.6, .5, 1); }
+
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+@keyframes bump { 40% { transform: scale(1.04); } }
+.amount.bump { animation: bump .4s ease; }
+.amount.bump .star { animation: pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+
+.notice.saved.appear { animation: rise-in .3s ease backwards; }
+.saved-title { display: flex; align-items: center; gap: 10px; }
+.saved-check { width: 34px; height: 34px; flex: none; fill: none; stroke: #2e7d4a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.saved-check circle { stroke-dasharray: 145; stroke-dashoffset: 145; animation: draw .35s ease forwards; }
+.saved-check path { stroke-dasharray: 36; stroke-dashoffset: 36; animation: draw .25s ease .3s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.milestone { margin-top: 6px; color: #8a5a00; font-weight: 750; }
+
+.confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.confetti i {
+  position: absolute; top: -12px; left: var(--x); width: 9px; height: 14px; border-radius: 2px;
+  animation: confetti-fall var(--time) cubic-bezier(.25, .6, .5, 1) var(--delay) both;
+}
+.confetti i:nth-child(3n) { width: 7px; height: 7px; border-radius: 50%; }
+@keyframes confetti-fall {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translate(var(--drift), 85vh) rotate(var(--spin)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stroke, .page:not([hidden]) :is(.hero, .page-heading, .card, .page > .table-wrap, .management-grid .table-wrap),
+  .amount.bump, .amount.bump .star, .notice.saved.appear, .step-icon.done .done-icon { animation: none; }
+  .saved-check circle, .saved-check path { animation: none; stroke-dashoffset: 0; }
+  .button:hover:not(:disabled), .nav-button:hover, .button:active:not(:disabled), .nav-button:active, .quick button:active, .remove:active:not(:disabled) { transform: none; }
 }
