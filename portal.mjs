@@ -71,7 +71,6 @@ function selectPage() {
   if (needsSignIn) active = $('#signin');
   else if (!state && repository) active = $('#backup');
   for (const page of pages) page.hidden = page !== active;
-  document.documentElement.classList.toggle('signing-in', active.id === 'signin');
   for (const link of portalNav.querySelectorAll('a')) link.hidden = needsSignIn;
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + active.id) link.setAttribute('aria-current', 'page');

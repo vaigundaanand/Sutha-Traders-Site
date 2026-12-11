@@ -166,8 +166,8 @@ nav a[aria-current] { background: var(--navy); color: white; }
 .nav-button .icon { width: 18px; height: 18px; }
 .signin-card { max-width: 440px; margin: clamp(24px, 8vh, 80px) auto; }
 .signin-hero + .signin-card { margin-top: clamp(8px, 3vh, 28px); }
-/* Behind the sign-in page: broad brush sweeps in the shop's colour, top right and bottom left. */
-.signing-in body::before {
+/* Behind every page: broad brush sweeps in the shop's colour, top right and bottom left. */
+body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: var(--hero-start); opacity: .16;
   -webkit-mask: url("page-brush-top.svg") right -2vw top 10px / min(720px, 85vw) auto no-repeat, url("page-brush-bottom.svg") left bottom / min(720px, 85vw) auto no-repeat;
