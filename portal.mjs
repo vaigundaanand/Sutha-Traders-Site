@@ -1007,6 +1007,7 @@ function showLoading() {
 }
 
 function hideLoading() {
+  document.documentElement.classList.add('ready');
   const cover = $('#loading');
   cover.classList.add('done');
   cover.setAttribute('aria-hidden', 'true');
