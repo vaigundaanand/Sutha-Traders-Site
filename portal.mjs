@@ -969,8 +969,6 @@ function showAccount(account) {
   const place = account.location ? `${account.shop}, ${account.location}` : account.shop;
   document.title = `Painter Rewards · ${place}`;
   const ownLogo = account.shop.toLowerCase() === 'sutha traders';
-  // Sutha Traders' header names the shop beside its logo, spelled as on the logo; the others show their badge and "Painter Rewards".
-  $('#brand-title').textContent = ownLogo ? 'Sudha Traders' : 'Painter Rewards';
   $('#brand-logo').hidden = !ownLogo;
   $('#shop-badge').hidden = ownLogo;
   $('#shop-badge').textContent = account.shop;
