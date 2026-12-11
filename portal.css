@@ -644,9 +644,9 @@ td.strong { font-weight: 750; }
 .hero-copy, .hero-art { position: relative; z-index: 1; }
 @keyframes shimmer {
   0% { transform: translateX(-120%) skewX(-18deg); }
-  35%, 100% { transform: translateX(330%) skewX(-18deg); }
+  45%, 100% { transform: translateX(330%) skewX(-18deg); }
 }
-.page:not([hidden]) .hero::before { animation: shimmer 5.5s ease-in-out 1.2s infinite; }
+.page:not([hidden]) .hero::before { animation: shimmer 8s ease-in-out 1.2s infinite; }
 .page:not([hidden]) .order-steps > .card:nth-child(2) { animation-delay: 70ms; }
 .page:not([hidden]) .summary { animation-delay: 140ms; }
 .page:not([hidden]) .points-board, .page:not([hidden]) .management-grid > :last-child, .page:not([hidden]) .backup-grid > :last-child { animation-delay: 210ms; }
