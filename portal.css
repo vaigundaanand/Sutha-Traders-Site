@@ -631,6 +631,22 @@ td.strong { font-weight: 750; }
 .page:not([hidden]) .hero {
   animation: rise-in .34s cubic-bezier(.2, .7, .3, 1) backwards, banner-drift 14s ease-in-out infinite alternate;
 }
+/* A band of light sweeps across the banner every few seconds, behind the title and the painter. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent 0%, #ffffff00 20%, #ffffff2e 48%, #ffffff47 50%, #ffffff2e 52%, #ffffff00 80%, transparent 100%);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.hero-copy, .hero-art { position: relative; z-index: 1; }
+@keyframes shimmer {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  35%, 100% { transform: translateX(330%) skewX(-18deg); }
+}
+.page:not([hidden]) .hero::before { animation: shimmer 5.5s ease-in-out 1.2s infinite; }
 .page:not([hidden]) .order-steps > .card:nth-child(2) { animation-delay: 70ms; }
 .page:not([hidden]) .summary { animation-delay: 140ms; }
 .page:not([hidden]) .points-board, .page:not([hidden]) .management-grid > :last-child, .page:not([hidden]) .backup-grid > :last-child { animation-delay: 210ms; }
@@ -671,7 +687,7 @@ nav a[aria-current] { box-shadow: 0 4px 12px #17213a26; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page:not([hidden]) .hero, .hero-stroke, .page:not([hidden]) :is(.hero, .page-heading, .card, .page > .table-wrap, .management-grid .table-wrap),
+  .page:not([hidden]) .hero, .page:not([hidden]) .hero::before, .hero-stroke, .page:not([hidden]) :is(.hero, .page-heading, .card, .page > .table-wrap, .management-grid .table-wrap),
   .amount.bump, .amount.bump .star, .notice.saved.appear, .step-icon.done .done-icon { animation: none; }
   .saved-check circle, .saved-check path { animation: none; stroke-dashoffset: 0; }
   .button:hover:not(:disabled), .nav-button:hover, .button:active:not(:disabled), .nav-button:active, .quick button:active, .remove:active:not(:disabled) { transform: none; }
