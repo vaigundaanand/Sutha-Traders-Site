@@ -165,6 +165,7 @@ nav a[aria-current] { background: var(--navy); color: white; }
 .nav-button:hover { background: var(--tint); }
 .nav-button .icon { width: 18px; height: 18px; }
 .signin-card { max-width: 440px; margin: clamp(24px, 8vh, 80px) auto; }
+.signin-hero + .signin-card { margin-top: clamp(8px, 3vh, 28px); }
 
 /* Page banners: the shop's colours, with the painter on New order */
 .page { padding-block-start: clamp(20px, 3.4vw, 30px); }
@@ -173,8 +174,7 @@ nav a[aria-current] { background: var(--navy); color: white; }
   overflow: hidden;
   border-radius: var(--radius-card);
   background:
-    radial-gradient(120% 140% at 100% 100%, #ffffff17 0 30%, transparent 30.2%),
-    radial-gradient(90% 120% at 108% 0%, #ffffff0f 0 40%, transparent 40.2%),
+    url("banner-brush.svg") center / cover no-repeat,
     linear-gradient(115deg, var(--hero-start), var(--hero-end));
   color: white;
 }
@@ -197,7 +197,8 @@ nav a[aria-current] { background: var(--navy); color: white; }
 .hero-copy p, .page-heading p { color: #ffffffdb; }
 .trophy { display: inline-block; width: .95em; height: .95em; margin-inline-end: .22em; vertical-align: -.1em; filter: drop-shadow(0 3px 6px #0000004d); }
 .ready .page:not([hidden]) .trophy { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) .35s backwards; }
-.hero h1::after, .page-heading h1::after {
+.hero-title { font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -.04em; }
+.hero h1::after, .hero-title::after, .page-heading h1::after {
   content: ""; display: block; width: 3.2ch; height: 5px; margin-top: 8px;
   border-radius: 99px; background: var(--reward);
 }
@@ -618,19 +619,18 @@ td.strong { font-weight: 750; }
 .ready .page:not([hidden]) :is(.page-heading, .card, .page > .table-wrap, .management-grid .table-wrap) {
   animation: rise-in .34s cubic-bezier(.2, .7, .3, 1) backwards;
 }
-/* The New order banner's colours and soft curves drift slowly behind the title. */
+/* The big banner's colours, glow and brush strokes drift slowly behind the title. */
 .hero {
   background:
-    radial-gradient(120% 140% at 100% 100%, #ffffff17 0 30%, transparent 30.2%),
-    radial-gradient(90% 120% at 108% 0%, #ffffff0f 0 40%, transparent 40.2%),
+    url("banner-brush.svg") no-repeat,
     radial-gradient(60% 90% at 70% 40%, #ffffff22, transparent 70%),
     linear-gradient(115deg, var(--hero-start), var(--hero-end) 45%, var(--hero-start) 100%);
-  background-size: 115% 115%, 120% 120%, 140% 140%, 250% 100%;
+  background-size: 112% 112%, 140% 140%, 250% 100%;
 }
 @keyframes banner-drift {
-  0% { background-position: 0% 0%, 0% 0%, 0% 50%, 0% 50%; }
-  50% { background-position: 60% 40%, 40% 70%, 100% 30%, 60% 50%; }
-  100% { background-position: 100% 100%, 100% 30%, 40% 80%, 100% 50%; }
+  0% { background-position: 0% 0%, 0% 50%, 0% 50%; }
+  50% { background-position: 60% 50%, 100% 30%, 60% 50%; }
+  100% { background-position: 100% 100%, 40% 80%, 100% 50%; }
 }
 .ready .page:not([hidden]) .hero {
   animation: rise-in .34s cubic-bezier(.2, .7, .3, 1) backwards, banner-drift 14s ease-in-out infinite alternate;

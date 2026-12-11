@@ -10,6 +10,8 @@
 </head>
 <body>
 <svg class="icon-sprite" aria-hidden="true">
+  <defs><linearGradient id="trophy-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe38a"/><stop offset=".5" stop-color="#ffbf26"/><stop offset="1" stop-color="#e09200"/></linearGradient></defs>
+  <symbol id="i-trophy" viewBox="0 0 64 64"><path d="M18 10c-7 0-11 2-11 8 0 8 7 14 15 15M46 10c7 0 11 2 11 8 0 8-7 14-15 15" fill="none" stroke="#ffbf26" stroke-width="4" stroke-linecap="round"/> <path d="M16 6h32v12c0 10-7 18-16 18S16 28 16 18z" fill="url(#trophy-gold)"/> <path d="m32 12 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z" fill="#fff6d6"/> <path d="M28 36h8v8h-8z" fill="#e09200"/> <path d="M20 44h24l3 8H17z" fill="url(#trophy-gold)"/> <rect x="14" y="52" width="36" height="6" rx="2" fill="#e09200"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
   <symbol id="i-paint" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="14" rx="2"/><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M19 10h2v5h-2"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5"/></symbol>
@@ -72,15 +74,7 @@
         <img class="hero-stroke" src="painter-banner-1200.webp" srcset="painter-banner-600.webp 600w, painter-banner-1200.webp 1200w" sizes="(max-width: 700px) 100vw, 45vw" alt="" width="1200" height="400" aria-hidden="true">
       </div>
       <div class="hero-copy">
-        <h1 id="order-title"><svg class="trophy" viewBox="0 0 64 64" aria-hidden="true">
-          <defs><linearGradient id="trophy-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe38a"/><stop offset=".5" stop-color="#ffbf26"/><stop offset="1" stop-color="#e09200"/></linearGradient></defs>
-          <path d="M18 10c-7 0-11 2-11 8 0 8 7 14 15 15M46 10c7 0 11 2 11 8 0 8-7 14-15 15" fill="none" stroke="#ffbf26" stroke-width="4" stroke-linecap="round"/>
-          <path d="M16 6h32v12c0 10-7 18-16 18S16 28 16 18z" fill="url(#trophy-gold)"/>
-          <path d="m32 12 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z" fill="#fff6d6"/>
-          <path d="M28 36h8v8h-8z" fill="#e09200"/>
-          <path d="M20 44h24l3 8H17z" fill="url(#trophy-gold)"/>
-          <rect x="14" y="52" width="36" height="6" rx="2" fill="#e09200"/>
-        </svg>Reward program</h1>
+        <h1 id="order-title"><svg class="trophy" aria-hidden="true"><use href="#i-trophy"/></svg>Reward program</h1>
         <p>Record a paint purchase and see the painter’s points update.</p>
       </div>
     </div>
@@ -288,6 +282,16 @@
   </section>
 
   <section class="page" id="signin" aria-labelledby="signin-title" hidden>
+    <div class="hero signin-hero">
+      <div class="hero-art">
+        <img class="hero-painter" src="painter-banner-1200.webp" srcset="painter-banner-600.webp 600w, painter-banner-1200.webp 1200w" sizes="(max-width: 700px) 100vw, 45vw" alt="A painter rolls blue paint onto a wall." width="1200" height="400">
+        <img class="hero-stroke" src="painter-banner-1200.webp" srcset="painter-banner-600.webp 600w, painter-banner-1200.webp 1200w" sizes="(max-width: 700px) 100vw, 45vw" alt="" width="1200" height="400" aria-hidden="true">
+      </div>
+      <div class="hero-copy">
+        <p class="hero-title"><svg class="trophy" aria-hidden="true"><use href="#i-trophy"/></svg>Reward program</p>
+        <p>Painters earn points on every litre of paint they buy.</p>
+      </div>
+    </div>
     <form class="card stack signin-card" id="signin-form">
       <h1 id="signin-title">Staff sign in</h1>
       <p>Enter your name and password to open your painter rewards records.</p>
