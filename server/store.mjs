@@ -6,6 +6,9 @@ function randomKey() {
   return [...crypto.getRandomValues(new Uint8Array(32))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// Raise this when setUp changes, so existing databases run it once more.
+const SCHEMA_VERSION = '2';
+
 export function createPostgresStore(query) {
   let ready;
 
@@ -21,8 +24,26 @@ export function createPostgresStore(query) {
       SELECT $1, revision, data, updated_at FROM portal_data WHERE id = 1 AND data IS NOT NULL
       ON CONFLICT (username) DO NOTHING`, [firstAccount]);
     await query("INSERT INTO settings (name, value) VALUES ('session_key', $1) ON CONFLICT (name) DO NOTHING", [randomKey()]);
-    const [row] = await query("SELECT value FROM settings WHERE name = 'session_key'");
-    return row.value;
+    await query(`INSERT INTO settings (name, value) VALUES ('schema_version', '${SCHEMA_VERSION}')
+      ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value`);
+    return (await settingsKey()).key;
+  }
+
+  // One query instead of the whole set-up: the database is slow to reach, so each query adds a wait.
+  async function settingsKey() {
+    const rows = await query("SELECT name, value FROM settings WHERE name IN ('session_key', 'schema_version')");
+    const value = (name) => rows.find((row) => row.name === name)?.value;
+    return { key: value('session_key'), current: value('schema_version') === SCHEMA_VERSION };
+  }
+
+  async function startUp(firstAccount) {
+    try {
+      const found = await settingsKey();
+      if (found.key && found.current) return found.key;
+    } catch {
+      // No settings table yet: a new database.
+    }
+    return setUp(firstAccount);
   }
 
   async function ensureRow(username) {
@@ -32,7 +53,7 @@ export function createPostgresStore(query) {
   return {
     // Creates the tables on first use and resolves to the random key that, with each password, signs sessions.
     sessionKey(firstAccount) {
-      ready ??= setUp(firstAccount).catch((error) => {
+      ready ??= startUp(firstAccount).catch((error) => {
         ready = undefined;
         throw error;
       });

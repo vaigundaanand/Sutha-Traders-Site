@@ -175,6 +175,8 @@ export async function handleApi(request, { store, accounts: accountsText, ip = '
   }
   const accounts = parseAccounts(accountsText);
   if (typeof accounts === 'string') return json(500, { error: accounts });
+  // Without a session cookie there is nothing to check, so answer before reaching the database.
+  if (new URL(request.url).pathname === '/api/data' && !readCookie(request, COOKIE)) return json(401, { error: 'Sign in to continue.' });
   try {
     // Records saved before accounts existed belong to the first account.
     const key = await store.sessionKey(accounts[0].username);

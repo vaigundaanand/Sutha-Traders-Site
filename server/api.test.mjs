@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleApi, parseAccounts } from './api.mjs';
 import { createPgliteStore } from './pglite-store.mjs';
+import { createPostgresStore } from './store.mjs';
 import { newState, saveProduct } from '../rewards.mjs';
 
 const ACCOUNTS = [
@@ -207,4 +208,31 @@ test('the default paints match the shop list', async () => {
   const state = newState();
   for (const [name, rate] of DEFAULT_PAINTS) saveProduct(state, { name, rate: String(rate) });
   assert.equal(state.products.length, 16);
+});
+
+test('a restarted server reaches the database once, and a signed-out visit not at all', async () => {
+  const first = createPgliteStore();
+  const key = await first.sessionKey('sutha');
+  const queries = [];
+  const restarted = createPostgresStore(async (text, params = []) => {
+    queries.push(text);
+    return (await first.db.query(text, params)).rows;
+  });
+  const { browser } = setup(restarted);
+  assert.equal((await browser()('GET', '/api/data')).status, 401);
+  assert.equal(queries.length, 0);
+  assert.equal(await restarted.sessionKey('sutha'), key);
+  assert.equal(queries.length, 1);
+});
+
+test('a database set up by an earlier version is brought up to date once', async () => {
+  const store = createPgliteStore();
+  const legacy = withProduct(3, 'Old Shared Paint');
+  // The shared-password version had the session key but no account tables.
+  await store.db.query('CREATE TABLE settings (name text PRIMARY KEY, value text NOT NULL)');
+  await store.db.query("INSERT INTO settings (name, value) VALUES ('session_key', 'older-key')");
+  await store.db.query('CREATE TABLE portal_data (id integer PRIMARY KEY CHECK (id = 1), revision integer NOT NULL, data text, updated_at timestamptz NOT NULL DEFAULT now())');
+  await store.db.query('INSERT INTO portal_data (id, revision, data) VALUES (1, 3, $1)', [JSON.stringify(legacy)]);
+  assert.equal(await store.sessionKey('sutha'), 'older-key');
+  assert.deepEqual((await store.load('sutha')).state, legacy);
 });

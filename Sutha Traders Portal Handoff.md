@@ -30,7 +30,7 @@ Paths are relative to the project workspace.
 | `server/api.mjs` | Server rules: staff sign-in, sessions, wrong-password lockout, and saving only on top of the latest revision. |
 | `server/store.mjs` | Postgres tables and queries. Creates its tables on first use. |
 | `server/neon-store.mjs` | Connects the Postgres store to Neon for the Worker. |
-| `neon.ts`, `.neon` (ignored), `.env.local` (ignored) | Neon project link (`small-surf-94473756`) and local connection details. `.env.local` points at the **production** branch. |
+| `neon.ts`, `.neon` (ignored), `.env.local` (ignored) | Neon project link (`muddy-brook-51007948`, "sutha-traders-singapore", region Singapore) and local connection details. `.env.local` points at its **production** branch. The first project, `small-surf-94473756` in US East, was the live database until 11 Dec 2026 and is kept untouched as a backup; delete it in Neon once the Singapore one has run well for a few weeks. |
 | `server/worker.mjs`, `wrangler.jsonc`, `.assetsignore` | Cloudflare Worker that serves the portal and runs `/api/*` on Neon. `.assetsignore` keeps the server code, tests, docs, and launchers off the public site. |
 | `server/preview.mjs`, `server/pglite-store.mjs` | `npm run preview`: the online version on this computer, with Postgres running in PGlite. |
 | `package.json` | npm packages (Neon driver; PGlite and Wrangler for tests and deploys) and the `test`, `preview`, and `check-deploy` scripts. |
