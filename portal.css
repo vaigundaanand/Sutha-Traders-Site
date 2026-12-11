@@ -637,8 +637,8 @@ td.strong { font-weight: 750; }
 }
 @keyframes banner-drift {
   0% { background-position: 0 0, 0% 50%, 0% 50%; }
-  50% { background-position: 380px -237px, 100% 30%, 60% 50%; }
-  100% { background-position: 760px -475px, 40% 80%, 100% 50%; }
+  50% { background-position: 60px -37px, 100% 30%, 60% 50%; }
+  100% { background-position: 120px -75px, 40% 80%, 100% 50%; }
 }
 .ready .page:not([hidden]) .hero {
   animation: rise-in .34s cubic-bezier(.2, .7, .3, 1) backwards, banner-drift 14s ease-in-out infinite alternate;
