@@ -1,5 +1,5 @@
 :root {
-  --page-pattern: url("bg-splatter-navy.svg");
+  --page-pattern: url("bg-splatter-navy.webp");
   color-scheme: light;
   --navy: #142b59;
   --hero-start: #142b59;
@@ -38,7 +38,7 @@
 }
 /* Each account's colours (data-theme on <html>, set after sign-in). Navy & coral is the default above. */
 [data-theme="teal"] {
-  --page-pattern: url("bg-splatter-teal.svg");
+  --page-pattern: url("bg-splatter-teal.webp");
   --navy: #0b5c64;
   --hero-start: #087f8c;
   --hero-end: #12636c;
@@ -65,7 +65,7 @@
   --shadow-menu: 0 14px 34px #0c3a3f2b, 0 2px 6px #0c3a3f14;
 }
 [data-theme="plum"] {
-  --page-pattern: url("bg-splatter-plum.svg");
+  --page-pattern: url("bg-splatter-plum.webp");
   --navy: #5a2c5c;
   --hero-start: #703b72;
   --hero-end: #965a99;
